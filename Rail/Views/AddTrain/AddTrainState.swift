@@ -73,6 +73,30 @@ struct SolutionListState: Hashable {
     var filters = SolutionFilters()
     var sort: SolutionSort?
     var expandedID: UUID?
+
+    /// Changes with the filters and the order: a different list, not the same one moved around.
+    var listID: [AnyHashable] { [filters, sort] }
+}
+
+/// A row of a list of solutions: one of them or, while it's open, one of its trains.
+struct SolutionListRow: Identifiable {
+    struct ID: Hashable {
+        let solution: UUID
+        var leg: Int?
+    }
+
+    let solution: Solution
+    var leg: Int?
+
+    var id: ID { ID(solution: solution.id, leg: leg) }
+
+    /// One flat list, so that opening a solution only adds rows to it.
+    static func rows(of solutions: [Solution], isExpanded: (Solution) -> Bool) -> [SolutionListRow] {
+        solutions.flatMap { solution in
+            let legs = isExpanded(solution) ? solution.segments.indices.map { SolutionListRow(solution: solution, leg: $0) } : []
+            return [SolutionListRow(solution: solution)] + legs
+        }
+    }
 }
 
 enum FetchState: CaseIterable {

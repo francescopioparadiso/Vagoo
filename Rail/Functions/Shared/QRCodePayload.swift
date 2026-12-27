@@ -82,26 +82,4 @@ enum QRCodePayload {
               let cgImage = context.createCGImage(output, from: output.extent) else { return nil }
         return UIImage(cgImage: cgImage).pngData()
     }
-
-    // MARK: - Sharing fallback
-
-    /// A copy of the image small enough to travel inside a link, for tickets whose
-    /// code cannot be read back — a photographed ticket, or a damaged code. Shrunk
-    /// to the smallest size that still scans and written as 1-bit-ish grayscale PNG.
-    static func compressedForSharing(_ data: Data, maxDimension: CGFloat = 360) -> Data? {
-        guard let image = UIImage(data: data) else { return nil }
-        let longest = max(image.size.width, image.size.height)
-        guard longest > 0 else { return nil }
-
-        let scale = min(1, maxDimension / longest)
-        let target = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        let shrunk = UIGraphicsImageRenderer(size: target, format: format).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: target))
-        }
-        return shrunk.pngData()
-    }
 }

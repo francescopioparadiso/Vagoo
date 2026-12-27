@@ -42,7 +42,7 @@ private struct PDFDocumentView: UIViewRepresentable {
         view.autoScales = true
         view.displayMode = .singlePageContinuous
         view.displayDirection = .vertical
-        view.backgroundColor = .secondarySystemBackground
+        view.backgroundColor = UIColor(appBackgroundColor)
         view.document = PDFDocument(data: data)
         return view
     }

@@ -28,24 +28,25 @@ Rail arriva su iPhone Duo. E diventa più affidabile ovunque.
 * **Biglietti dalle email** — un biglietto senza posto assegnato tiene solo nome e QR code, e il nome del passeggero appare sulla Schermata di Blocco per aprire il QR con un tocco
 * **Email** — se non c'è ancora un account collegato, un pulsante porta subito alle impostazioni email; la prima sincronizzazione mostra sempre l'avanzamento
 * **iCloud** — all'apertura l'app avvisa quando sta scaricando i dati da iCloud
-* **Impostazioni** — nuova sezione Informazioni con "Valuta Rail" e "Invia una segnalazione", che prepara un'email con le informazioni del dispositivo; i calendari mostrano il loro colore
+* **Impostazioni** — nuova sezione Informazioni con "Valuta Rail" e "Invia una segnalazione", che prepara un'email con le informazioni del dispositivo; i calendari mostrano il loro colore; calendario, contatti, notifiche e posizione stanno insieme in Permessi
 * **Traduzioni** — ogni testo dell'app, dialoghi compresi, è ora tradotto in italiano
 
 ## ✨ Funzionalità
 
 * **Gestione Abbonamenti (Pass):** Sistema integrato per digitalizzare abbonamenti settimanali, mensili o annuali, con importazione automatica dalla propria casella email.
 * **Ricerca Intelligente per Tratta:** Ricerca stazione-stazione con fermata intermedia opzionale o ritorno, soluzioni multiple, prezzo comparato a colpo d'occhio, filtri per durata/costo/cambi e gestione di coincidenze e bus sostitutivi.
+* **Assistente (Apple Intelligence):** Chat in "Oggi", sui dispositivi che la supportano: trova i viaggi migliori e più economici, andata e ritorno, propone date vicine che costano meno e risponde su treni, stazioni e posti.
 * **Tabellone Stazione Live:** Consultazione di partenze e arrivi in tempo reale per qualsiasi stazione, con possibilità di salvare un treno trovato direttamente nei propri viaggi.
 * **Notifiche di Viaggio:** Promemoria locali configurabili prima di partenza, arrivo o scadenza di un abbonamento, con apertura diretta del viaggio al tocco della notifica.
 * **Statistiche di Viaggio:** Riepilogo personale nel profilo con treni presi, distanza percorsa, ritardi e cancellazioni, calcolati sui viaggi effettivamente conclusi.
 * **Scanner Intelligente:** Sfrutta il framework Vision per estrarre i QR code direttamente dalle immagini della galleria e monitorare i giorni rimanenti alla scadenza.
 * **Widget "Liquid Glass":** Widget per la Home Screen con design in vetro smerigliato per mostrare lo stato dell'abbonamento, i biglietti imminenti o il prossimo viaggio a colpo d'occhio.
-* **Treni Preferiti:** Salvataggio delle tratte frequenti per aggiungere i viaggi alla propria routine con un solo tocco.
-* **Live Activity:** Il viaggio in corso sulla Schermata di Blocco e nella Dynamic Island, con conto alla rovescia, binario, ritardi e posto; un solo viaggio attivo alla volta.
+* **Introduzione:** Al primo avvio, pagine animate mostrano ricerca, assistente, Live Activity, avvisi, biglietti dalle email, profilo e persone invitate dai Contatti.
+* **Live Activity:** Il viaggio in corso, su sfondo smerigliato leggibile con ogni wallpaper, sulla Schermata di Blocco e nella Dynamic Island, con conto alla rovescia, binario, ritardi e posto; un solo viaggio attivo alla volta.
 * **iPhone Duo:** Layout dedicato al pieghevole: barra laterale accanto al bordo da chiuso, elenco e dettagli affiancati da aperto.
 * **Monitoraggio Live:** Tracking in tempo reale di orari, ritardi, binari e cancellazioni con calcolo dinamico dei tempi effettivi.
 * **Gestione Gruppi ("I tuoi Posti"):** Organizzazione e visualizzazione delle carrozze e dei posti a sedere per tutti i compagni di viaggio.
-* **Contesto Meteorologico:** Integrazione con servizi meteo per visualizzare le condizioni atmosferiche previste ad ogni singola fermata del tragitto.
+* **Segui il viaggio:** Invita una persona con la sua email o il suo numero iCloud: apre il link che le mandi e vede il treno nella sua lista "Oggi", fino a fine giornata.
 * **Integrazione con Calendario:** Sincronizzazione automatica dei viaggi con il calendario iOS per visualizzare gli impegni di viaggio insieme agli altri eventi personali.
 
 ## 🛠 Tech Stack & Architettura
@@ -54,7 +55,7 @@ Il progetto adotta un approccio pragmatico che combina le più recenti API Apple
 
 * **Linguaggio:** Swift 6.2
 * **UI Framework:** SwiftUI
-* **Persistenza Dati:** **SwiftData** per una gestione moderna e performante del database locale (Treni, Stop, Sedili, Favoriti e Pass).
+* **Persistenza Dati:** **Core Data** con sincronizzazione iCloud per il database locale (Treni, Stop, Sedili, Favoriti e Pass).
 * **Architettura:** MVVM (Model-View-ViewModel).
 * **Concurrency:** Adozione di **Async/Await** per l'integrazione asincrona e **Grand Central Dispatch (DispatchGroup)** per la sincronizzazione di provider multipli (Italo/Trenitalia).
 * **ActivityKit:** Live Activity per il viaggio in corso, avviata e aggiornata automaticamente.

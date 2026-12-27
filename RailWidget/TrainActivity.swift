@@ -104,6 +104,12 @@ nonisolated struct TrainActivityAttributes: ActivityAttributes {
         /// in afterwards.
         var ticket: Ticket? = nil
 
+        /// The ticket to draw: none when there is nothing to write on it.
+        var shownTicket: Ticket? {
+            guard let ticket, !ticket.label.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+            return ticket
+        }
+
         /// Every stop after the one the countdown is aimed at, in running order, worked
         /// out from the times the app knew when it last ran. Nil when the countdown is
         /// already on the end of the journey.
@@ -162,7 +168,7 @@ nonisolated struct TrainActivityAttributes: ActivityAttributes {
 /// A journey reduced to plain values.
 ///
 /// The mapping below is the one piece of this feature with real rules in it, so it
-/// is kept clear of SwiftData: it can be exercised with literals rather than a model
+/// is kept clear of Core Data: it can be exercised with literals rather than a model
 /// container.
 struct TrainJourney: Equatable {
 
@@ -371,6 +377,25 @@ enum TrainActivityState {
     }
 }
 
+// MARK: - Platform
+
+/// Reading the platform the feed sends.
+nonisolated enum Platform {
+    /// Not announced yet arrives as "-", "N/A" or nothing at all.
+    static func isMissing(_ platform: String) -> Bool {
+        let trimmed = platform.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty || trimmed == "-" || trimmed == "N/A"
+    }
+
+    /// "12 Ovest" as just "12", for where there is room for the number alone.
+    static func number(_ platform: String) -> String {
+        let trimmed = platform.trimmingCharacters(in: .whitespaces)
+        guard !isMissing(platform) else { return "-" }
+        let digits = trimmed.prefix { $0.isNumber }
+        return digits.isEmpty ? trimmed : String(digits)
+    }
+}
+
 // MARK: - Scheduling
 
 /// When a live journey should begin, and when one that has run too long should be
@@ -389,20 +414,14 @@ enum TrainActivitySchedule {
     static let systemCap: TimeInterval = 8 * 60 * 60
     static let safeSpan: TimeInterval = 7 * 60 * 60
 
-    /// When to ask the system to start the activity.
-    ///
-    /// An hour before boarding, unless that would spend the eight-hour allowance
-    /// before the journey ends — a long run is started later so it is still alive on
-    /// arrival. Never earlier than now, since a start in the past is meaningless.
+    /// When to ask the system to start the activity: an hour before boarding, never
+    /// earlier than now, since a start in the past is meaningless.
     ///
     /// - Returns: nil when boarding has already happened, which means there is
     ///   nothing to schedule and the caller should start one immediately instead.
-    static func start(boarding: Date, journeyEnd: Date, now: Date = Date()) -> Date? {
+    static func start(boarding: Date, now: Date = Date()) -> Date? {
         guard boarding > now else { return nil }
-
-        let preferred = boarding.addingTimeInterval(-lead)
-        let latestUseful = journeyEnd.addingTimeInterval(-safeSpan)
-        return max(max(preferred, latestUseful), now)
+        return max(boarding.addingTimeInterval(-lead), now)
     }
 
     /// Whether the activity should be started now rather than scheduled, because
@@ -538,8 +557,25 @@ enum TrainActivitySample {
         Leg(name: "Roma Termini", platform: "1", minutes: 25)
     ])
 
+    /// The end of the journey is two minutes away. Started as an activity, its countdown
+    /// runs out while it is being looked at, and it goes stale by itself. No closer than
+    /// that: the system marks nothing stale in an activity's first two minutes.
+    static let due = journey([
+        Leg(name: "Torino Porta Nuova", platform: "3", minutes: -200, isCompleted: true),
+        Leg(name: "Roma Termini", platform: "1", minutes: 0)
+    ], from: reference.addingTimeInterval(130))
+
+    /// The next stop is two minutes away with another after it: the card has to move on to
+    /// that one by itself.
+    static let passing = journey([
+        Leg(name: "Torino Porta Nuova", platform: "3", minutes: -60, isCompleted: true),
+        Leg(name: "Milano Centrale", platform: "14", minutes: 0),
+        Leg(name: "Roma Termini", platform: "1", minutes: 180)
+    ], from: reference.addingTimeInterval(130))
+
     /// The countdown has run out: the target is behind us, so the activity is stale
-    /// and the capsule reads "Now".
+    /// and the capsule reads "Now". Only for the previews and the tests: the system does
+    /// not start an activity that is already over.
     static let arrivingNow = journey([
         Leg(name: "Torino Porta Nuova", platform: "3", minutes: -200, isCompleted: true),
         Leg(name: "Milano Centrale", platform: "14", minutes: -140, isCompleted: true),
@@ -600,6 +636,13 @@ enum TrainActivitySample {
         Leg(name: "Bolzano Bozen Hauptbahnhof", platform: "4", minutes: 35),
         Leg(name: "Villa San Giovanni Marittima", platform: "2", minutes: 150)
     ])
+
+    /// Every situation by name, for `-rail-test-activity`.
+    static let all: [String: TrainJourney] = [
+        "notDeparted": notDeparted, "enRoute": enRoute, "nextIsArrival": nextIsArrival, "passing": passing, "due": due,
+        "delayed": delayed, "noPlatform": noPlatform, "midRoute": midRoute, "imminent": imminent,
+        "longLeg": longLeg, "widePlatform": widePlatform, "longNames": longNames
+    ]
 
     // MARK: - States
 

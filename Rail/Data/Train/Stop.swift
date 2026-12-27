@@ -1,46 +1,44 @@
-import SwiftData
-import Foundation
+import CoreData
 
-@Model
-final class Stop {
+nonisolated final class Stop: StoredObject {
     // MARK: - Properties
 
-    var id: UUID = UUID()
+    var name: String { get { read("name") ?? "" } set { write("name", newValue) } }
+    var platform: String { get { read("platform") ?? "" } set { write("platform", newValue) } }
+    var weather: String { get { read("weather") ?? "" } set { write("weather", newValue) } }
 
-    var name: String = ""
-    var platform: String = ""
-    var weather: String = ""
+    var is_selected: Bool { get { read("is_selected") ?? false } set { write("is_selected", newValue) } }
+    var status: Int { get { read("status") ?? 0 } set { write("status", newValue) } }
+    var is_completed: Bool { get { read("is_completed") ?? false } set { write("is_completed", newValue) } }
+    var is_in_station: Bool { get { read("is_in_station") ?? false } set { write("is_in_station", newValue) } }
 
-    var is_selected: Bool = false
-    var status: Int = 0
-    var is_completed: Bool = false
-    var is_in_station: Bool = false
+    var dep_delay: Int { get { read("dep_delay") ?? 0 } set { write("dep_delay", newValue) } }
+    var arr_delay: Int { get { read("arr_delay") ?? 0 } set { write("arr_delay", newValue) } }
 
-    var dep_delay: Int = 0
-    var arr_delay: Int = 0
+    var dep_time_id: Date { get { read("dep_time_id") ?? .distantPast } set { write("dep_time_id", newValue) } }
+    var arr_time_id: Date { get { read("arr_time_id") ?? .distantPast } set { write("arr_time_id", newValue) } }
+    var dep_time_eff: Date { get { read("dep_time_eff") ?? .distantPast } set { write("dep_time_eff", newValue) } }
+    var arr_time_eff: Date { get { read("arr_time_eff") ?? .distantPast } set { write("arr_time_eff", newValue) } }
+    var ref_time: Date { get { read("ref_time") ?? .distantPast } set { write("ref_time", newValue) } }
 
-    var dep_time_id: Date = Date()
-    var arr_time_id: Date = Date()
-    var dep_time_eff: Date = Date()
-    var arr_time_eff: Date = Date()
-    var ref_time: Date = Date()
-
-    init(id: UUID,
-         name: String,
-         platform: String,
-         weather: String,
-         is_selected: Bool,
-         status: Int,
-         is_completed: Bool,
-         is_in_station: Bool,
-         dep_delay: Int,
-         arr_delay: Int,
-         dep_time_id: Date,
-         arr_time_id: Date,
-         dep_time_eff: Date,
-         arr_time_eff: Date,
-         ref_time: Date
+    convenience init(
+        id: UUID,
+        name: String,
+        platform: String,
+        weather: String,
+        is_selected: Bool,
+        status: Int,
+        is_completed: Bool,
+        is_in_station: Bool,
+        dep_delay: Int,
+        arr_delay: Int,
+        dep_time_id: Date,
+        arr_time_id: Date,
+        dep_time_eff: Date,
+        arr_time_eff: Date,
+        ref_time: Date
     ) {
+        self.init(entity: Self.entity(), insertInto: nil)
         self.id = id
         self.name = name
         self.platform = platform

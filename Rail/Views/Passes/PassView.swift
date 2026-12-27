@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import PhotosUI
 import WidgetKit
 
@@ -75,52 +75,30 @@ struct PassView: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    @Environment(\.modelContext) private var modelContext
-    @Query private var passes: [Pass]
-    @Query private var profiles: [UserProfile]
+    @Environment(\.managedObjectContext) private var viewContext
+    @Stored private var passes: [Pass]
+    @Stored private var profiles: [UserProfile]
 
     var openPrincipalPassQR: Bool = false
 
     @State private var displayedPasses: [Pass] = []
     /// Two-finger swipe on the list drives this; a non-empty set swaps the
     /// bottom bar over to the delete and share actions.
-    @State private var selectedPassIDs: Set<PersistentIdentifier> = []
+    @State private var selectedPassIDs: Set<UUID> = []
     @State private var editMode: EditMode = .inactive
     @State private var confirmingDelete = false
-    @State private var knownPassIDs: Set<PersistentIdentifier> = []
+    @State private var knownPassIDs: Set<UUID> = []
     @State private var selectedYears: Set<Int> = []
     @State private var archive: PassArchiveFile?
     @State private var archiveError: String?
     @State private var searchText = ""
     @State private var passFilter: PassFilter = .all
     @State private var passFormPresentation: PassFormPresentation? = nil
-    @State private var emailImportSheet = false
-    /// Set by the mail sheet's shortcut: Profile opens on Email settings.
-    @State private var profileEmailSheet = false
-    @State private var fetchSheetDetent: PresentationDetent = .medium
-    @State private var passSyncProgresses: [String: EmailPassSyncProgress] = [:]
-    @State private var isFetchingEmailPasses = false
-    /// Whether the running fetch gets the full progress view: a start-over of the
-    /// whole mailbox, or no passes yet to keep on screen. Anything else keeps the list.
-    @State private var isFullEmailScan = false
-    @State private var showFetchResultCard = false
-    @State private var fetchedPassesCount = 0
-    @State private var emailFetchTask: Task<Void, Never>?
-    @State private var fetchingAccountEmails: [String] = []
+    /// Whether the mailboxes are being read.
+    @State private var isFetchingPasses = false
+    @State private var fetchTask: Task<Void, Never>?
 
     // MARK: - Computed
-
-    private var fetchEmailsDownloaded: Int {
-        passSyncProgresses.values.map(\.emailsDownloaded).reduce(0, +)
-    }
-
-    private var fetchEmailsFound: Int {
-        passSyncProgresses.isEmpty ? fetchedPassesCount : passSyncProgresses.values.map(\.emailsFound).reduce(0, +)
-    }
-
-    private var showsFullEmailScan: Bool {
-        isFetchingEmailPasses && isFullEmailScan
-    }
 
     private var filteredPasses: [Pass] {
         displayedPasses.filter { matches($0, searchText: searchText) }
@@ -149,8 +127,8 @@ struct PassView: View {
     private var isSelecting: Bool { editMode.isEditing }
 
     /// Only what's on screen: a filter or a search narrows what "all" means.
-    private var selectablePassIDs: Set<PersistentIdentifier> {
-        Set(filteredPasses.map(\.persistentModelID))
+    private var selectablePassIDs: Set<UUID> {
+        Set(filteredPasses.map(\.id))
     }
 
     private var allPassesSelected: Bool {
@@ -164,54 +142,7 @@ struct PassView: View {
     }
 
     private var selectedPasses: [Pass] {
-        filteredPasses.filter { selectedPassIDs.contains($0.persistentModelID) }
-    }
-
-    private var fetchProgressValue: Double {
-        if passSyncProgresses.isEmpty {
-            return -2.0
-        }
-        if passSyncProgresses.values.allSatisfy({ $0.stage == .searching }) {
-            return -1.0
-        }
-        if passSyncProgresses.values.allSatisfy({ $0.stage == .finished }) {
-            return Double(fetchEmailsFound + 1)
-        }
-        return Double(fetchEmailsDownloaded)
-    }
-
-    private var fetchProgressTitle: String {
-        if passSyncProgresses.isEmpty {
-            return String(localized: "Connecting…")
-        }
-        if passSyncProgresses.values.allSatisfy({ $0.stage == .searching }) {
-            return String(localized: "Searching…")
-        }
-        if passSyncProgresses.values.allSatisfy({ $0.stage == .finished }) {
-            return String(localized: "Finishing up…")
-        }
-        let totalFound = fetchEmailsFound
-        let downloaded = fetchEmailsDownloaded
-        let percentage = totalFound > 0 ? Double(downloaded) / Double(totalFound) : 0.0
-        return String(localized: "Fetching \(Int(percentage * 100))%")
-    }
-
-    private var fetchProgressSublabel: String? {
-        if passSyncProgresses.isEmpty {
-            return String(localized: "This can take a moment on the first scan.")
-        }
-        return nil
-    }
-
-    private var computedAccountProgresses: [AccountSyncProgress] {
-        fetchingAccountEmails.map { email in
-            let progress = passSyncProgresses[email]
-            return AccountSyncProgress(
-                email: email,
-                found: progress?.emailsFound ?? 0,
-                processed: progress?.emailsDownloaded ?? 0
-            )
-        }
+        filteredPasses.filter { selectedPassIDs.contains($0.id) }
     }
 
     // MARK: - Body
@@ -219,34 +150,27 @@ struct PassView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && filteredPasses.isEmpty && !isFetchingEmailPasses && !showFetchResultCard {
-                    ContentUnavailableView.search(text: searchText)
-                        .foregroundStyle(Color.secondary)
-                        .fontDesign(appFontDesign)
-                } else if passes.isEmpty {
-                    ContentUnavailableView(
-                        "No passes added",
-                        systemImage: "ticket.fill",
-                        description: Text("Add a new pass using the button below.")
-                    )
-                    .foregroundStyle(.secondary)
-                    .fontDesign(appFontDesign)
-                } else if filteredPasses.isEmpty {
-                    ContentUnavailableView {
-                        Label(passFilter.emptyState.title, systemImage: passFilter.emptyState.icon)
-                    } description: {
-                        Text(passFilter.emptyState.description)
-                            .multilineTextAlignment(.center)
+                if filteredPasses.isEmpty, !isFetchingPasses {
+                    // scrolls, so it can be pulled down like the list
+                    ScrollView {
+                        emptyState.containerRelativeFrame([.horizontal, .vertical])
                     }
-                    .foregroundStyle(Color.secondary)
-                    .fontDesign(appFontDesign)
                 } else {
                     List(selection: $selectedPassIDs) {
+                        if isFetchingPasses {
+                            Section {
+                                EmailFetchingNewestIndicator(title: "Fetching newest passes…")
+                                    .frame(maxWidth: .infinity)
+                                    .listRowBackground(Color.clear)
+                                    .selectionDisabled()
+                            }
+                        }
+
                         ForEach(groupedPassSections, id: \.title) { section in
                             Section {
                                 ForEach(section.passes) { pass in
                                     passRow(pass: pass)
-                                        .tag(pass.persistentModelID)
+                                        .tag(pass.id)
                                         // suppress the red minus beside the selection circle
                                         .deleteDisabled(isSelecting)
                                 }
@@ -270,7 +194,18 @@ struct PassView: View {
                     .environment(\.editMode, $editMode)
                 }
             }
+            .refreshable {
+                guard !isFetchingPasses else { return }
+                // in a task of its own: the row in the list takes over from the spinner
+                fetchTask = Task {
+                    // once it is gone: both at the same time make the list jump
+                    try? await Task.sleep(for: .seconds(0.4))
+                    await fetchNewPasses()
+                }
+            }
             .navigationTitle("Passes")
+            // in the middle of the bar: a large title would move and blink with the pull
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // the close button doubles as the way out of selection mode,
                 // which frees the trailing slot up for "Select All"
@@ -310,19 +245,6 @@ struct PassView: View {
                     .disabled(isSelecting && filteredPasses.isEmpty)
                 }
 
-                if !isSelecting {
-                    ToolbarSpacer(.fixed, placement: .primaryAction)
-
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            openEmailFetchSheet()
-                        } label: {
-                            emailFetchToolbarLabel
-                        }
-                        .fontDesign(appFontDesign)
-                    }
-                }
-
                 if isSelecting {
                     ToolbarItem(placement: .bottomBar) {
                         Button(role: .destructive) {
@@ -360,37 +282,23 @@ struct PassView: View {
                 if !isSelecting {
                 ToolbarItem(placement: .bottomBar) {
                     Menu {
-                        if isFiltering {
-                            ControlGroup {
-                                Button(role: .destructive) {
-                                    HapticFeedback.select()
-                                    withAnimation(.snappy) {
-                                        passFilter = .all
-                                        selectedYears = []
-                                        refreshDisplayedPasses()
-                                    }
-                                } label: {
-                                    Label("Clear filter", systemImage: "trash")
-                                }
-                            }
-                        }
-
                         Section("Status") {
                             ForEach([PassFilter.active, PassFilter.expired], id: \.self) { filter in
-                                Button {
+                                // a toggle has its own checkmark, beside the circle
+                                Toggle(isOn: Binding {
+                                    passFilter == filter
+                                } set: { isOn in
                                     HapticFeedback.select()
                                     withAnimation(.snappy) {
-                                        // tapping the active one clears it
-                                        passFilter = passFilter == filter ? .all : filter
+                                        passFilter = isOn ? filter : .all
                                         refreshDisplayedPasses()
                                     }
-                                } label: {
+                                }) {
                                     Label {
                                         Text(filter.text)
                                     } icon: {
-                                        if passFilter == filter { Image(systemName: "checkmark") }
+                                        Image.menuIcon("circle.fill", color: filter == .active ? .systemGreen : .systemRed)
                                     }
-                                    .foregroundStyle(passFilter == filter ? Color.blue : Color.primary)
                                 }
                             }
                         }
@@ -416,6 +324,22 @@ struct PassView: View {
                                         }
                                         .foregroundStyle(selectedYears.contains(year) ? Color.blue : Color.primary)
                                     }
+                                }
+                            }
+                        }
+
+                        // the last is on top, as the menu opens upwards
+                        if isFiltering {
+                            ControlGroup {
+                                Button(role: .destructive) {
+                                    HapticFeedback.select()
+                                    withAnimation(.snappy) {
+                                        passFilter = .all
+                                        selectedYears = []
+                                        refreshDisplayedPasses()
+                                    }
+                                } label: {
+                                    Label("Clear filter", systemImage: "trash")
                                 }
                             }
                         }
@@ -468,65 +392,13 @@ struct PassView: View {
                     refreshDisplayedPasses()
                 }
             }
-            .sheet(isPresented: $profileEmailSheet) {
-                ProfileView(opensEmail: true)
-            }
-            .sheet(isPresented: $emailImportSheet) {
-                NavigationStack {
-                    Group {
-                        if showsFullEmailScan {
-                            EmailSyncProgressView(
-                                isFetching: isFetchingEmailPasses,
-                                progressTitle: fetchProgressTitle,
-                                globalPercentage: fetchProgressValue > 0 ? (fetchProgressValue / Double(max(1, fetchEmailsFound))) * 100 : 0,
-                                accountProgresses: computedAccountProgresses,
-                                progressSublabel: fetchProgressSublabel
-                            ) {
-                                emailFetchTask?.cancel()
-                                emailFetchTask = Task {
-                                    await fetchEmailPasses(reloadAll: true)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                        } else {
-                            EmailPassImportView(
-                                autoScanOnAppear: false,
-                                isFetchingNewest: isFetchingEmailPasses,
-                                onPassAdded: { refreshDisplayedPasses() },
-                                onReloadRequested: {
-                                    triggerEmailPassRefresh(reloadAll: true)
-                                },
-                                onOpenEmailSettings: {
-                                    emailImportSheet = false
-                                    Task { @MainActor in
-                                        try? await Task.sleep(for: .milliseconds(400))
-                                        profileEmailSheet = true
-                                    }
-                                }
-                            )
-                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                        }
-                    }
-                    .animation(.spring(response: 0.4, dampingFraction: 0.8), value: showsFullEmailScan)
-                }
-                .presentationDetents(
-                    showsFullEmailScan ? [.medium] : [.large],
-                    selection: $fetchSheetDetent
-                )
-                .presentationDragIndicator(.hidden)
-                .presentationBackground(appBackgroundColor)
-                .onChange(of: showsFullEmailScan) { _, isFullScan in
-                    withAnimation(.snappy) {
-                        fetchSheetDetent = isFullScan ? .medium : .large
-                    }
-                }
-            }
         }
+        // pulling down refreshes the list, so only the x closes the sheet
+        .interactiveDismissDisabled()
         .background(appBackgroundColor.ignoresSafeArea())
         .onAppear {
             // seed so the first insert is the only thing treated as new
-            knownPassIDs = Set(passes.map(\.persistentModelID))
+            knownPassIDs = Set(passes.map(\.id))
             refreshDisplayedPasses()
             if openPrincipalPassQR, let principal = passes.first(where: \.is_principal) {
                 passFormPresentation = .edit(principal)
@@ -535,11 +407,35 @@ struct PassView: View {
         .onChange(of: passes.count) { _, _ in revealNewPassesIfHidden() }
         .onChange(of: passFilter) { _, _ in refreshDisplayedPasses() }
         .onDisappear {
-            emailFetchTask?.cancel()
+            fetchTask?.cancel()
         }
     }
 
     // MARK: - Subviews
+
+    @ViewBuilder
+    private var emptyState: some View {
+        Group {
+            if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && filteredPasses.isEmpty {
+                ContentUnavailableView.search(text: searchText)
+            } else if passes.isEmpty {
+                ContentUnavailableView(
+                    "No passes added",
+                    systemImage: "ticket.fill",
+                    description: Text("Add a new pass using the button below.")
+                )
+            } else if filteredPasses.isEmpty {
+                ContentUnavailableView {
+                    Label(passFilter.emptyState.title, systemImage: passFilter.emptyState.icon)
+                } description: {
+                    Text(passFilter.emptyState.description)
+                        .multilineTextAlignment(.center)
+                }
+            }
+        }
+        .foregroundStyle(Color.secondary)
+        .fontDesign(appFontDesign)
+    }
 
     @ViewBuilder
     private func passRow(pass: Pass) -> some View {
@@ -613,12 +509,7 @@ struct PassView: View {
             // the only reliable target because this gesture swallowed the rest
             if isSelecting {
                 withAnimation(.snappy) {
-                    let id = pass.persistentModelID
-                    if selectedPassIDs.contains(id) {
-                        selectedPassIDs.remove(id)
-                    } else {
-                        selectedPassIDs.insert(id)
-                    }
+                    if selectedPassIDs.remove(pass.id) == nil { selectedPassIDs.insert(pass.id) }
                 }
             } else {
                 passFormPresentation = .edit(pass)
@@ -638,7 +529,7 @@ struct PassView: View {
                             pass.is_principal = true
                         }
 
-                        try? modelContext.save()
+                        try? viewContext.save()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                             WidgetCenter.shared.reloadAllTimelines()
                         }
@@ -651,31 +542,23 @@ struct PassView: View {
         }
     }
 
-    /// Icon only: the progress wording lives in the fetch sheet, so repeating it
-    /// in the toolbar just crowded the navigation bar.
-    @ViewBuilder
-    private var emailFetchToolbarLabel: some View {
-        EmailFetchIcon(isFetching: showsFullEmailScan)
-            .font(.callout).fontWeight(.medium).fontDesign(appFontDesign)
-    }
-
     // MARK: - Actions
 
     /// Drops the status filter when a pass arrives that it would hide — adding an
     /// expired pass while "Active" is on would otherwise look like nothing happened.
     private func revealNewPassesIfHidden() {
-        let current = Set(passes.map(\.persistentModelID))
+        let current = Set(passes.map(\.id))
         let added = current.subtracting(knownPassIDs)
         knownPassIDs = current
 
         if passFilter != .all,
            added.contains(where: { id in
-               guard let pass = passes.first(where: { $0.persistentModelID == id }) else { return false }
+               guard let pass = passes.first(where: { $0.id == id }) else { return false }
                return !matchesStatusFilter(pass)
            }) {
             withAnimation(.snappy) { passFilter = .all }
         }
-        refreshDisplayedPasses()
+        withAnimation(.snappy) { refreshDisplayedPasses() }
         makeOnlyActivePassPrincipal(among: added)
     }
 
@@ -683,22 +566,22 @@ struct PassView: View {
     /// widget should show, so it is starred without waiting to be swiped. A brief
     /// wait first, so the star is seen to arrive rather than being there on the row's
     /// first frame.
-    private func makeOnlyActivePassPrincipal(among added: Set<PersistentIdentifier>) {
+    private func makeOnlyActivePassPrincipal(among added: Set<UUID>) {
         let startOfToday = Calendar.current.startOfDay(for: Date())
         let active = passes.filter { $0.expiry_date >= startOfToday }
         guard active.count == 1, let pass = active.first,
-              added.contains(pass.persistentModelID), !pass.is_principal else { return }
-        let id = pass.persistentModelID
+              added.contains(pass.id), !pass.is_principal else { return }
+        let id = pass.id
 
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(300))
-            guard let pass = passes.first(where: { $0.persistentModelID == id }),
+            guard let pass = passes.first(where: { $0.id == id }),
                   !pass.is_principal else { return }
             HapticFeedback.impactHeavy()
             withAnimation(.snappy) {
                 for other in passes { other.is_principal = false }
                 pass.is_principal = true
-                try? modelContext.save()
+                try? viewContext.save()
             }
             try? await Task.sleep(for: .milliseconds(500))
             WidgetCenter.shared.reloadAllTimelines()
@@ -785,11 +668,11 @@ struct PassView: View {
         guard !doomed.isEmpty else { return }
         HapticFeedback.impactHeavy()
         withAnimation(.snappy) {
-            for pass in doomed { modelContext.delete(pass) }
+            for pass in doomed { viewContext.delete(pass) }
             selectedPassIDs.removeAll()
             editMode = .inactive
         }
-        try? modelContext.save()
+        try? viewContext.save()
         refreshDisplayedPasses()
         reloadWidgetTimelines()
     }
@@ -808,86 +691,32 @@ struct PassView: View {
 
     private func deletePasses(at offsets: IndexSet, from list: [Pass]) {
         for index in offsets {
-            modelContext.delete(list[index])
+            viewContext.delete(list[index])
         }
-        try? modelContext.save()
+        try? viewContext.save()
         WidgetCenter.shared.reloadAllTimelines()
         refreshDisplayedPasses()
     }
 
-    private func openEmailFetchSheet() {
-        HapticFeedback.tap()
-        fetchSheetDetent = showsFullEmailScan ? .medium : .large
-        emailImportSheet = true
-        // Opening the mailbox looks for what has arrived since the last sync and
-        // nothing more, the way the trains' one does; starting over is what the
-        // refresh button inside the sheet is for.
-        triggerEmailPassRefresh()
-    }
-
-    private func triggerEmailPassRefresh(reloadAll: Bool = false) {
-        guard !isFetchingEmailPasses else { return }
-        emailFetchTask = Task {
-            await fetchEmailPasses(reloadAll: reloadAll)
+    /// Reads the linked mailboxes for new passes; each one shows up in the list as soon as
+    /// it is saved.
+    private func fetchNewPasses() async {
+        guard let profile = profiles.primary, profile.hasMailbox, !isFetchingPasses else { return }
+        withAnimation(.snappy) { isFetchingPasses = true }
+        if ScreenshotMode.isActive {
+            await PreviewMockData.findPass(in: viewContext)
+        } else {
+            await EmailPassSyncService.importNewPasses(profile: profile, viewContext: viewContext)
         }
-    }
-
-    @MainActor
-    private func fetchEmailPasses(reloadAll: Bool = false) async {
-        guard let profile = profiles.primary else { return }
-        // A start-over, or a mailbox with no passes yet, is shown as a scan of the
-        // whole mailbox. Otherwise the sheet lands on the passes already fetched,
-        // with the newest being looked for above them.
-        isFullEmailScan = reloadAll || EmailPassSyncService.passes(from: profile).isEmpty
-        withAnimation(.snappy) {
-            isFetchingEmailPasses = true
-            showFetchResultCard = false
-        }
-        passSyncProgresses = [:]
-
-        let configured = profile.emails.filter(\.hasConfiguredCredentials)
-        fetchingAccountEmails = configured.map(\.email)
-        let accounts = await validatedEmailAccounts(from: profile)
-        fetchingAccountEmails = accounts.map(\.email)
-
-        await withTaskGroup(of: Void.self) { group in
-            for account in accounts {
-                group.addTask { @MainActor in
-                    do {
-                        _ = try await EmailPassSyncService.syncAccount(
-                            accountID: account.id,
-                            profile: profile,
-                            modelContext: modelContext,
-                            reloadAll: reloadAll
-                        ) { progress in
-                            passSyncProgresses[progress.accountEmail] = progress
-                        }
-                    } catch {
-                    }
-                }
-            }
-        }
-
-        fetchedPassesCount = passSyncProgresses.values.map(\.emailsFound).reduce(0, +)
-        if fetchedPassesCount == 0 {
-            fetchedPassesCount = EmailPassSyncService.passes(from: profile).count
-        }
-        if !Task.isCancelled {
-            withAnimation(.snappy) {
-                isFetchingEmailPasses = false
-                showFetchResultCard = true
-            }
-        }
+        withAnimation(.snappy) { isFetchingPasses = false }
     }
 
 }
 
 #Preview("Pass View - Full") {
-    let schema = Schema([Pass.self, UserProfile.self])
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: schema, configurations: config)
+    let container = AppStore.makeInMemoryContainer()
 
-    container.mainContext.insert(
+    container.viewContext.insert(
         UserProfile(
             name: "Francesco",
             emails: [
@@ -922,23 +751,21 @@ struct PassView: View {
         image: UIImage(named: "sample_code")?.pngData()
     )
 
-    container.mainContext.insert(pass1)
-    container.mainContext.insert(pass2)
-    container.mainContext.insert(pass3)
+    container.viewContext.insert(pass1)
+    container.viewContext.insert(pass2)
+    container.viewContext.insert(pass3)
 
     return Color(uiColor: .systemBackground)
         .sheet(isPresented: .constant(true)) {
             PassView()
-                .modelContainer(container)
+                .environment(\.managedObjectContext, container.viewContext)
         }
 }
 
 #Preview("Pass View - Empty") {
-    let schema = Schema([Pass.self, UserProfile.self])
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: schema, configurations: config)
+    let container = AppStore.makeInMemoryContainer()
     
-    container.mainContext.insert(
+    container.viewContext.insert(
         UserProfile(
             name: "Francesco",
             emails: [
@@ -954,6 +781,6 @@ struct PassView: View {
     return Color(uiColor: .systemBackground)
         .sheet(isPresented: .constant(true)) {
             PassView()
-                .modelContainer(container)
+                .environment(\.managedObjectContext, container.viewContext)
         }
 }

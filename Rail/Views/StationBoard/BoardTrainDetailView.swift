@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 
 /// A train opened from a station board, which does not belong to the app.
 ///
@@ -11,8 +11,8 @@ import SwiftData
 struct BoardTrainDetailView: View {
     // MARK: - Properties
 
-    @Environment(\.modelContext) private var modelContext
-    @Query private var profiles: [UserProfile]
+    @Environment(\.managedObjectContext) private var viewContext
+    @Stored private var profiles: [UserProfile]
 
     let boardTrain: BoardTrain
     let station: String
@@ -72,7 +72,7 @@ struct BoardTrainDetailView: View {
                     ticketSeatID: .constant(nil),
                     isPreview: true
                 )
-                .modelContext(PreviewJourneyStore.context(on: modelContext.container))
+                .environment(\.managedObjectContext, PreviewJourneyStore.context(beside: viewContext))
             } else if didFail {
                 ContentUnavailableView(
                     "Train unavailable",
@@ -141,7 +141,7 @@ struct BoardTrainDetailView: View {
         // Italo's feed has a train by number only shortly before it leaves; until
         // then its booking timetable, searched between here and the other end
         if boardTrain.isItalo {
-            if let info = await ItaloAPI().info(identifier: boardTrain.number, shouldFetchWeather: false) {
+            if let info = await ItaloAPI().info(identifier: boardTrain.number) {
                 return info
             }
             guard let here = ItaloAPI.station(named: station),
@@ -149,7 +149,7 @@ struct BoardTrainDetailView: View {
             let (from, to) = kind == .departures ? (here, other) : (other, here)
             return await ItaloAPI.scheduledInfo(number: boardTrain.number, from: from, to: to, on: boardTrain.scheduledTime)
         }
-        if let info = await TrenitaliaAPI().info(identifier: boardTrain.id, shouldFetchWeather: false) {
+        if let info = await TrenitaliaAPI().info(identifier: boardTrain.id) {
             return info
         }
         guard isLaterDay, let runDay else { return nil }
@@ -159,7 +159,7 @@ struct BoardTrainDetailView: View {
         let todayMilliseconds = Int(today.timeIntervalSince1970 * 1000)
         let todayID = (boardTrain.id.split(separator: "/").dropLast().map(String.init) + [String(todayMilliseconds)])
             .joined(separator: "/")
-        guard let info = await TrenitaliaAPI().info(identifier: todayID, shouldFetchWeather: false) else { return nil }
+        guard let info = await TrenitaliaAPI().info(identifier: todayID) else { return nil }
 
         let dayOffset = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: runDay)).day ?? 0
         return EmailTrainService.applyDayOffset(
@@ -176,7 +176,7 @@ struct BoardTrainDetailView: View {
         guard let prepared else { return }
         let train = FavoriteTrainService.savePreparedTrain(
             prepared,
-            modelContext: modelContext,
+            viewContext: viewContext,
             profile: profiles.primary
         )
         // Routing closes the board sheet on its way to Today, so don't pop as well:
@@ -199,7 +199,7 @@ struct BoardTrainDetailView: View {
         let staged = PreparedFavoriteTrain(info: info, fromStation: from, toStation: to)
         prepared = staged
 
-        let context = PreviewJourneyStore.context(on: modelContext.container)
+        let context = PreviewJourneyStore.context(beside: viewContext)
         let (train, _) = FavoriteTrainService.insert(staged, into: context)
         return train
     }
@@ -223,8 +223,7 @@ struct BoardTrainDetailView: View {
 
 /// Where journeys live while they are only being looked at.
 ///
-/// It is a context on the app's own container, made once, with autosaving off and
-/// no save ever asked of it. Objects inserted there are visible to the screen
+/// It is a context on the app's own store, made once, with no save ever asked of it. Objects inserted there are visible to the screen
 /// reading that context and to nothing else — not the app's lists, not the store on
 /// disk, not iCloud — and they cost a fetch and some memory, no writes at all.
 ///
@@ -235,12 +234,12 @@ struct BoardTrainDetailView: View {
 /// second store, and with it the whole failure.
 @MainActor
 enum PreviewJourneyStore {
-    private static var stored: ModelContext?
+    private static var stored: NSManagedObjectContext?
 
-    static func context(on container: ModelContainer) -> ModelContext {
+    static func context(beside main: NSManagedObjectContext) -> NSManagedObjectContext {
         if let stored { return stored }
-        let context = ModelContext(container)
-        context.autosaveEnabled = false
+        let context = NSManagedObjectContext(.mainQueue)
+        context.persistentStoreCoordinator = main.persistentStoreCoordinator
         stored = context
         return context
     }

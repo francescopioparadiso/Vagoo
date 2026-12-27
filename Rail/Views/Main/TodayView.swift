@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import WidgetKit
 import StoreKit
 
@@ -21,12 +21,12 @@ struct TodayView: View {
     /// particular moment, and the list only tells that story if it agrees.
     var previewNow: Date? = nil
 
-    @Environment(\.modelContext) private var modelContext
-    @Query private var trains: [Train]
-    @Query private var stops: [Stop]
-    @Query private var seats: [Seat]
-    @Query private var profiles: [UserProfile]
-    @Query private var passes: [Pass]
+    @Environment(\.managedObjectContext) private var viewContext
+    @Stored private var trains: [Train]
+    @Stored private var stops: [Stop]
+    @Stored private var seats: [Seat]
+    @Stored private var profiles: [UserProfile]
+    @Stored private var passes: [Pass]
 
     @State private var isUpdating = false
     @State private var manualRefreshCounter = 0
@@ -34,6 +34,10 @@ struct TodayView: View {
     @State private var listNow = Date()
     @State private var stopsByTrain: [UUID: [Stop]] = [:]
     @State private var refreshTask: Task<Void, Never>?
+    /// Whether the mailboxes are being read. Always on in the screenshot that shows it.
+    @State private var isFetchingTrains = ScreenshotMode.scene == 3
+    @State private var hasStartedFetch = false
+    @AppStorage(Onboarding.doneKey) private var isOnboarded = false
     /// Journeys broken out into their trains; every other one stays folded.
     @State private var expandedJourneys: Set<UUID> = []
 
@@ -70,59 +74,62 @@ struct TodayView: View {
     // MARK: - Body
 
     var body: some View {
+        let entries = rowEntries
+
         Group {
-            if filteredRowItems.isEmpty {
-                if rowItems.isEmpty {
-                    ContentUnavailableView {
-                        Label("No ongoing journeys", systemImage: "exclamationmark.magnifyingglass")
-                    } description: {
-                        Text("Add a new journey by tapping the button below.")
-                    }
-                    .padding()
-                    .foregroundStyle(Color.secondary)
-                    .fontDesign(appFontDesign)
-                } else {
-                    ContentUnavailableView(
-                        "No results",
-                        systemImage: "magnifyingglass",
-                        description: Text("No trains match \"\(searchText)\".")
+            if entries.isEmpty, !isFetchingTrains {
+                // scrolls, so it can be pulled down like the list
+                ScrollView {
+                    EmptyTrains(
+                        title: "No ongoing journeys",
+                        description: "Add a new journey by tapping the button below.",
+                        search: rowItems.isEmpty ? nil : searchText
                     )
-                    .padding()
-                    .foregroundStyle(Color.secondary)
-                    .fontDesign(appFontDesign)
+                    .containerRelativeFrame([.horizontal, .vertical])
                 }
             } else {
-                let entries = rowEntries
                 List {
-                    ForEach(entries) { entry in
-                        TodayTrainRow(
-                            item: entry.item,
-                            now: listNow,
-                            manualRefreshCounter: manualRefreshCounter,
-                            isFirst: entry.id == entries.first?.id,
-                            isLast: entry.id == entries.last?.id,
-                            headerTrain: entry.headerTrain,
-                            extraCount: entry.extraCount,
-                            isExpanded: entry.isExpanded,
-                            onToggleExpanded: entry.journeyID.map { id in { toggleJourney(id) } }
-                        )
-                        .equatable()
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(trainRowBackground(isSelected: sidebarBackground != nil && navigationPath.last?.id == entry.item.train.id))
-
-                        // The layover under a connected train is a row of its own, so the
-                        // selected train's background ends above it.
-                        if let connection = entry.item.connection {
-                            ConnectionDivider(minutes: connection.totalMinutes)
-                                .padding(.horizontal, 12)
-                                .listRowInsets(EdgeInsets())
-                                .listRowSeparator(.hidden)
-                                .listRowBackground(trainRowBackground(isSelected: false))
-                                .deleteDisabled(true)
+                    if isFetchingTrains {
+                        Section {
+                            EmailFetchingNewestIndicator(title: "Fetching newest trains…")
+                                .frame(maxWidth: .infinity)
+                                .listRowBackground(Color.clear)
                         }
                     }
-                    .onDelete(perform: deleteTodayTrains)
+
+                    // A section of their own: without it the row above makes the list draw
+                    // every train twice for a moment, the old ones fading over the new.
+                    Section {
+                        ForEach(entries) { entry in
+                            TodayTrainRow(
+                                item: entry.item,
+                                now: listNow,
+                                manualRefreshCounter: manualRefreshCounter,
+                                isFirst: entry.id == entries.first?.id,
+                                isLast: entry.id == entries.last?.id,
+                                headerTrain: entry.headerTrain,
+                                extraCount: entry.extraCount,
+                                isExpanded: entry.isExpanded,
+                                onToggleExpanded: entry.journeyID.map { id in { toggleJourney(id) } }
+                            )
+                            .equatable()
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(trainRowBackground(isSelected: sidebarBackground != nil && navigationPath.last?.id == entry.item.train.id))
+
+                            // The layover under a connected train is a row of its own, so the
+                            // selected train's background ends above it.
+                            if let connection = entry.item.connection {
+                                ConnectionDivider(minutes: connection.totalMinutes)
+                                    .padding(.horizontal, 12)
+                                    .listRowInsets(EdgeInsets())
+                                    .listRowSeparator(.hidden)
+                                    .listRowBackground(trainRowBackground(isSelected: false))
+                                    .deleteDisabled(true)
+                            }
+                        }
+                        .onDelete(perform: deleteTodayTrains)
+                    }
                 }
                 .scrollEdgeEffectStyle(.soft, for: .all)
                 .scrollIndicators(.hidden)
@@ -130,19 +137,36 @@ struct TodayView: View {
                 // lets the layover row be as thin as its line
                 .environment(\.defaultMinListRowHeight, 1)
                 .scrollContentBackground(sidebarBackground == nil ? .automatic : .hidden)
-                .refreshable {
-                    refreshRowItems()
-                    await updateTodayTrains(isManual: true)
+            }
+        }
+        .refreshable {
+            refreshRowItems()
+            JourneySharing.shared.sync()
+            let update = Task { await updateTodayTrains(isManual: true) }
+            // with a mailbox to read, its row in the list takes over from the spinner
+            if profiles.primary?.hasMailbox == true {
+                Task {
+                    // once it is gone: both at the same time make the list jump
+                    try? await Task.sleep(for: .seconds(0.4))
+                    await fetchNewTrains()
                 }
+            } else {
+                await update.value
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(sidebarBackground ?? appBackgroundColor)
         .onAppear {
             ReviewManager.shared.requestReviewIfAppropriate(action: requestReview)
             if rowItems.isEmpty {
                 refreshRowItems()
             }
+        }
+        // Once per launch, not each time a journey is closed; the first time, after the
+        // onboarding, which may have just added the mailbox.
+        .onChange(of: isOnboarded, initial: true) {
+            guard isOnboarded, !hasStartedFetch, !ScreenshotMode.isActive else { return }
+            hasStartedFetch = true
+            Task { await fetchNewTrains() }
         }
         .onChange(of: ticketTrainID) { _, newID in
             // Outside the list on purpose: attached to it, a journey arriving while
@@ -161,6 +185,7 @@ struct TodayView: View {
             // is taken down. It also picks up anything that drifted while Rail was
             // not running, which with no server is the whole story.
             guard phase == .active else { return }
+            JourneySharing.shared.sync()
             refreshRowItems()
             syncJourneyState()
         }
@@ -183,6 +208,7 @@ struct TodayView: View {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
                 if Task.isCancelled { break }
+                JourneySharing.shared.sync()
                 await updateTodayTrains()
                 // A leg finishing is what hands the Lock Screen to whichever train
                 // is next, and that only happens here: nothing else touches the
@@ -214,8 +240,22 @@ struct TodayView: View {
         refreshTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 50_000_000)
             guard !Task.isCancelled else { return }
-            refreshRowItems()
+            withAnimation { refreshRowItems() }
         }
+    }
+
+    /// Reads the linked mailboxes for new tickets; each train shows up in the list as
+    /// soon as it is saved.
+    private func fetchNewTrains() async {
+        // with a made-up clock the mailboxes are made up too
+        guard let profile = profiles.primary, profile.hasMailbox, !isFetchingTrains, previewNow == nil else { return }
+        withAnimation { isFetchingTrains = true }
+        if ScreenshotMode.isActive {
+            await PreviewMockData.findTrain(in: viewContext)
+        } else {
+            await EmailTrainService.importNewTrains(profile: profile, viewContext: viewContext)
+        }
+        withAnimation { isFetchingTrains = false }
     }
 
     /// What the Lock Screen shows of the seats, cheap to compare. The QR images are
@@ -238,7 +278,8 @@ struct TodayView: View {
     /// which clears them here.
     private func syncJourneyState() {
         guard !ScreenshotMode.isActive else { return }
-        let currentTrains = trains
+        // someone else's train is only followed in the list
+        let currentTrains = trains.filter { !$0.isJoined }
         let currentStops = stops
         let currentPasses = passes
         let currentSeats = seats
@@ -272,6 +313,16 @@ struct TodayView: View {
         // a folded journey goes as a whole, every train in it
         let entries = rowEntries
         let items = offsets.flatMap { entries[$0].trains }
+        // Out of the list first, and in one go: the queries still have a deleted train for
+        // a moment, and with them the row would come back and then go with a jump.
+        let deleted = Set(items.map(\.train.id))
+        withAnimation {
+            rowItems = TrainListBuilder.todayItems(
+                trains: trains.filter { !deleted.contains($0.id) },
+                stops: stops.filter { !deleted.contains($0.id) },
+                now: listNow
+            )
+        }
         for item in items {
             let trainID = item.train.id
             Task {
@@ -281,11 +332,17 @@ struct TodayView: View {
             // is out of the store and there is nothing left to match it against.
             Task { await TrainActivityManager.shared.end(tripID: trainID) }
 
+            // the people following it lose it too, or this person stops following it
+            if item.train.isJoined {
+                JourneySharing.shared.leave(trainID)
+            } else {
+                JourneySharing.shared.end(trainID)
+            }
+
             let relatedStops = stops.filter { $0.id == item.train.id }
-            relatedStops.forEach { modelContext.delete($0) }
-            modelContext.delete(item.train)
+            relatedStops.forEach { viewContext.delete($0) }
+            viewContext.delete(item.train)
         }
-        refreshRowItems()
     }
 
     @MainActor
@@ -320,9 +377,9 @@ struct TodayView: View {
                     let results: [String: Any] = await {
                         switch train.provider {
                         case "trenitalia":
-                            return await TrenitaliaAPI().info(identifier: train.identifier, shouldFetchWeather: false) ?? [:]
+                            return await TrenitaliaAPI().info(identifier: train.identifier) ?? [:]
                         case "italo":
-                            return await ItaloAPI().info(identifier: train.identifier, shouldFetchWeather: false) ?? [:]
+                            return await ItaloAPI().info(identifier: train.identifier) ?? [:]
                         default:
                             return [:]
                         }
@@ -349,7 +406,6 @@ struct TodayView: View {
                             guard let stopUpdated = stopsUpdated.first(where: { ($0["name"] as? String) == stop.name }) else { continue }
 
                             let newPlatform = stopUpdated["platform"] as? String ?? ""
-                            let newWeather = stopUpdated["weather"] as? String ?? ""
                             let newStatus = stopUpdated["status"] as? Int ?? 0
                             let newCompleted = stopUpdated["is_completed"] as? Bool ?? false
                             let newInStation = stopUpdated["is_in_station"] as? Bool ?? false
@@ -359,7 +415,6 @@ struct TodayView: View {
                             let newArrEff = stopUpdated["arr_time_eff"] as? Date ?? .distantPast
 
                             if stop.platform != newPlatform { stop.platform = newPlatform; trainChanged = true }
-                            if !newWeather.isEmpty && stop.weather != newWeather { stop.weather = newWeather; trainChanged = true }
                             if stop.status != newStatus { stop.status = newStatus; trainChanged = true }
                             if stop.is_completed != newCompleted { stop.is_completed = newCompleted; trainChanged = true }
                             if stop.is_in_station != newInStation { stop.is_in_station = newInStation; trainChanged = true }
@@ -398,7 +453,7 @@ struct TodayView: View {
         }
 
         if didChange {
-            try? modelContext.save()
+            try? viewContext.save()
             refreshRowItems()
             syncJourneyState()
         }
@@ -426,8 +481,7 @@ private struct TodayRowEntry: Identifiable {
 }
 
 #Preview {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: Train.self, Stop.self, Seat.self, Favorite.self, Pass.self, configurations: config)
+    let container = AppStore.makeInMemoryContainer()
     
     let now = Date()
     let calendar = Calendar.current
@@ -588,17 +642,17 @@ private struct TodayRowEntry: Identifiable {
         ref_time: calendar.date(byAdding: .hour, value: 6, to: now)!
     )
     
-    container.mainContext.insert(train1)
-    container.mainContext.insert(train1Stop1)
-    container.mainContext.insert(train1Stop2)
+    container.viewContext.insert(train1)
+    container.viewContext.insert(train1Stop1)
+    container.viewContext.insert(train1Stop2)
     
-    container.mainContext.insert(train2)
-    container.mainContext.insert(train2Stop1)
-    container.mainContext.insert(train2Stop2)
+    container.viewContext.insert(train2)
+    container.viewContext.insert(train2Stop1)
+    container.viewContext.insert(train2Stop2)
     
-    container.mainContext.insert(train3)
-    container.mainContext.insert(train3Stop1)
-    container.mainContext.insert(train3Stop2)
+    container.viewContext.insert(train3)
+    container.viewContext.insert(train3Stop1)
+    container.viewContext.insert(train3Stop2)
     
     return TodayView(
         ticketTrainID: .constant(nil),
@@ -607,5 +661,5 @@ private struct TodayRowEntry: Identifiable {
         searchText: .constant(""),
         navigationPath: .constant([])
     )
-        .modelContainer(container)
+        .environment(\.managedObjectContext, container.viewContext)
 }

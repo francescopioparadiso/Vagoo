@@ -1,6 +1,6 @@
-import Foundation
+import CoreData
 
-struct NotificationSettings: Codable, Identifiable, Sendable, Equatable {
+nonisolated struct NotificationSettings: Codable, Identifiable, Sendable, Equatable {
     // MARK: - Properties
 
     var id: UUID = UUID()
@@ -51,7 +51,7 @@ struct NotificationSettings: Codable, Identifiable, Sendable, Equatable {
         case id, isEnabled, departureLead, arrivalLead, passLeadValue, passLeadUnit
     }
 
-    nonisolated init(from decoder: Decoder) throws {
+    init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? false
@@ -61,7 +61,7 @@ struct NotificationSettings: Codable, Identifiable, Sendable, Equatable {
         passLeadUnit = try container.decodeIfPresent(PassLeadUnit.self, forKey: .passLeadUnit) ?? .days
     }
 
-    nonisolated func encode(to encoder: Encoder) throws {
+    func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encode(isEnabled, forKey: .isEnabled)
@@ -97,4 +97,42 @@ struct NotificationSettings: Codable, Identifiable, Sendable, Equatable {
         formatter.allowedUnits = [.hour, .minute]
         return formatter
     }()
+}
+
+// MARK: - Storage
+
+nonisolated extension NotificationSettings {
+    static var attribute: NSAttributeDescription {
+        SharedStore.group("notificationSettings", [
+            SharedStore.attribute("id", .uuid),
+            SharedStore.attribute("isEnabled", .boolean),
+            SharedStore.attribute("departureLead", .double),
+            SharedStore.attribute("arrivalLead", .double),
+            SharedStore.attribute("passLeadValue", .integer64),
+            SharedStore.group("passLeadUnit", [SharedStore.attribute("passLeadUnit", .integer64)])
+        ])
+    }
+
+    var stored: [String: Any] {
+        [
+            "id": id,
+            "isEnabled": isEnabled,
+            "departureLead": departureLead,
+            "arrivalLead": arrivalLead,
+            "passLeadValue": passLeadValue,
+            "passLeadUnit": ["passLeadUnit": passLeadUnit.rawValue]
+        ]
+    }
+
+    init(stored: [String: Any]) {
+        let unit = (stored["passLeadUnit"] as? [String: Any])?["passLeadUnit"] as? Int
+        self.init(
+            id: stored["id"] as? UUID ?? UUID(),
+            isEnabled: stored["isEnabled"] as? Bool ?? false,
+            departureLead: stored["departureLead"] as? Double ?? 1800,
+            arrivalLead: stored["arrivalLead"] as? Double ?? 1200,
+            passLeadValue: stored["passLeadValue"] as? Int ?? 3,
+            passLeadUnit: unit.flatMap(PassLeadUnit.init(rawValue:)) ?? .days
+        )
+    }
 }

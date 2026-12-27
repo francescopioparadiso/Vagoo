@@ -1,6 +1,8 @@
 import SwiftUI
 
-let appBackgroundColor = Color(.secondarySystemBackground)
+/// Behind every screen: what a list has behind its rows, so a screen looks the same
+/// with its list, without it, and while one replaces the other.
+let appBackgroundColor = Color(.systemGroupedBackground)
 
 extension View {
     /// Applies a modifier only when a condition holds.

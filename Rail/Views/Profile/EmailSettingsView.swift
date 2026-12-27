@@ -1,11 +1,11 @@
 import SwiftUI
-import SwiftData
+import CoreData
 
 struct EmailSettingsView: View {
     // MARK: - Properties
 
     @Bindable var profile: UserProfile
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.openURL) private var openURL
 
     @State private var searchText = ""
@@ -61,8 +61,6 @@ struct EmailSettingsView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .all)
                 .listStyle(.insetGrouped)
-                // the standard grouped background: `appBackgroundColor` matches the
-                // row fill in dark mode, which left the rows invisible
             }
         }
         .background(appBackgroundColor.ignoresSafeArea())
@@ -116,7 +114,7 @@ struct EmailSettingsView: View {
 
     private func deleteAccounts(withIDs ids: Set<UUID>) {
         profile.emails.removeAll { ids.contains($0.id) }
-        try? modelContext.save()
+        try? viewContext.save()
     }
 
     private func pruneEmptyAccounts() {
@@ -126,22 +124,21 @@ struct EmailSettingsView: View {
         }
         guard trimmed.count != profile.emails.count else { return }
         profile.emails = trimmed
-        try? modelContext.save()
+        try? viewContext.save()
     }
 }
 
 #Preview("Email View - Populated List") {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: Train.self, Stop.self, Seat.self, Favorite.self, Pass.self, UserProfile.self, configurations: config)
+    let container = AppStore.makeInMemoryContainer()
     let profile = UserProfile(name: "Francesco", emails: [
         Emails(provider: .apple, email: PreviewCredentials.appleEmail, appPassword: PreviewCredentials.appleAppPassword),
         Emails(provider: .google, email: "test.account@gmail.com", appPassword: "somepassword"),
         Emails(provider: .other, email: "user@customdomain.com", appPassword: "password", customIMAPServer: "imap.custom.com", customIMAPPort: 993)
     ])
-    container.mainContext.insert(profile)
+    container.viewContext.insert(profile)
 
     return NavigationStack {
         EmailSettingsView(profile: profile)
-            .modelContainer(container)
+            .environment(\.managedObjectContext, container.viewContext)
     }
 }

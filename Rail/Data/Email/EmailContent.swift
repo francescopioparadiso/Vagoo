@@ -88,6 +88,12 @@ struct EmailContent: Codable, Identifiable, Sendable {
 
     nonisolated var isItalo: Bool { provider == "italo" }
 
+    /// Names the ticket in `Emails.addedKeys`. With the train's number, as a changed
+    /// booking keeps its code and is another train to add.
+    nonisolated var addedKey: String {
+        "\(CheckInLink.extractID(from: link) ?? link)|\(leg)|\(trainNumber.filter(\.isNumber))"
+    }
+
     var hasLoadedDetails: Bool {
         detailsFetchedAt != nil || !passengers.isEmpty
     }

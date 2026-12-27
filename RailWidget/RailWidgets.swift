@@ -1,6 +1,6 @@
 import WidgetKit
 import SwiftUI
-import SwiftData
+import CoreData
 import os
 
 // The home screen widget — the principal pass — and the bundle that registers it
@@ -18,9 +18,6 @@ struct RailWidgets: WidgetBundle {
 }
 
 // MARK: - Shared
-
-/// The rounded face the whole app is set in, shared by every widget and the Live Activity.
-let widgetFontDesign: Font.Design = .rounded
 
 func scaleImage(data: Data?, to maxWidth: CGFloat) -> Data? {
     guard let data = data, let uiImage = UIImage(data: data) else { return nil }
@@ -57,9 +54,8 @@ struct PassProvider: TimelineProvider {
     @MainActor
     func fetchFirstPass() -> (String?, Date?, Data?) {
         do {
-            let container = try SharedSwiftData.makeReadOnlyContainer()
-            let descriptor = FetchDescriptor<Pass>(sortBy: [SortDescriptor(\.expiry_date)])
-            let passes = try container.mainContext.fetch(descriptor)
+            let container = try SharedStore.makeReadOnlyContainer()
+            let passes = try container.viewContext.all(Pass.self, sort: [NSSortDescriptor(key: "expiry_date", ascending: true)])
             
             if let principalPass = passes.first(where: { $0.is_principal }) {
                 return (principalPass.name, principalPass.expiry_date, principalPass.image)

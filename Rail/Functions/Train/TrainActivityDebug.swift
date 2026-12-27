@@ -3,137 +3,54 @@ import ActivityKit
 import Foundation
 import os
 
-/// A way to watch a scheduled Live Activity arrive without waiting an hour for a
-/// real train.
+/// Puts a made-up journey on the Lock Screen and in the island as the app launches, so
+/// what they draw can be looked at without waiting for a real train.
 ///
-/// The whole point of the scheduled start is that it happens with Rail closed, which
-/// is the one thing a simulator and a debugger cannot show. So: tap the button, kill
-/// the app, and put the phone down for a minute.
+/// - `-rail-test-activity delayed` starts one of `TrainActivitySample.all`; any other
+///   word starts `notDeparted`.
+/// - `-rail-test-delay 20` books it to start in twenty seconds instead, the way a real
+///   journey is booked, to see it arrive with Rail closed.
+/// - `-rail-test-no-seat YES` leaves the seat out.
+/// - `-rail-test-keep YES` leaves the last one up: with two, the island goes minimal.
 @MainActor
 enum TrainActivityDebug {
-
     private static let logger = Logger(subsystem: "com.francescoparadis.Rail", category: "LiveActivity")
+    private static let defaults = UserDefaults.standard
 
-    /// Books a made-up journey to appear a minute from now.
-    ///
-    /// Boarding is set an hour and a minute out so the ordinary hour's lead lands
-    /// where we want it, rather than by asking the scheduler for something special.
-    static func scheduleTestActivity(in delay: TimeInterval = 60) async -> String {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-            return "Live Activities are switched off for Rail in Settings."
-        }
+    static var isLaunchTestRequested: Bool { defaults.string(forKey: "rail-test-activity") != nil }
 
-        let now = Date()
-        // A stop far enough out that the countdown has something to count. Overridden
-        // with `-rail-test-boarding-minutes N`, to see how it reads at other distances.
-        let overrideMinutes = UserDefaults.standard.integer(forKey: "rail-test-boarding-minutes")
-        let boarding = overrideMinutes > 0
-            ? now.addingTimeInterval(TimeInterval(overrideMinutes * 60))
-            : now.addingTimeInterval(max(delay, 0) + TrainActivitySchedule.lead)
+    static func startTestActivity() async {
+        // The last run's go first, so repeated launches do not pile up and tip the
+        // island into its multiple-activity presentation.
+        if !defaults.bool(forKey: "rail-test-keep") { await TrainActivityManager.shared.endAll() }
 
-        let journey = TrainJourney(
-            logo: "FR",
-            number: "9612",
-            isCancelled: false,
-            calls: [
-                call("Torino Porta Nuova", "3", boarding, delay: 0),
-                call("Milano Centrale", "14", boarding.addingTimeInterval(55 * 60), delay: 4),
-                call("Bologna Centrale", "17", boarding.addingTimeInterval(120 * 60), delay: 4),
-                call("Roma Termini", "1", boarding.addingTimeInterval(190 * 60), delay: 4)
-            ]
-        )
-
-        guard var state = TrainActivityState.resolve(journey, now: now) else {
-            return "Could not build a state for the test journey."
-        }
-        state.ticket = .init(label: "4 – 12A", seatID: testSeatID)
-
+        let name = defaults.string(forKey: "rail-test-activity") ?? ""
+        let journey = TrainActivitySample.all[name] ?? TrainActivitySample.notDeparted
+        let state = TrainActivitySample.state(journey, ticket: defaults.bool(forKey: "rail-test-no-seat") ? nil : TrainActivitySample.ticket)
+        // Its id matches nothing in the store, so a tap falls back to the main screen.
         let attributes = TrainActivityAttributes(
             logo: journey.logo,
             number: journey.number,
-            departureName: "Torino Porta Nuova",
-            arrivalName: "Roma Termini",
-            trainID: testTrainID
+            departureName: state.departure.name,
+            arrivalName: state.arrival.name,
+            trainID: TrainActivitySample.attributes.trainID
         )
-
         let content = ActivityContent(state: state, staleDate: state.targetDate)
+        let delay = defaults.double(forKey: "rail-test-delay")
 
         do {
-            let activity: Activity<TrainActivityAttributes>
             if delay > 0 {
-                activity = try Activity.request(
-                    attributes: attributes,
-                    content: content,
-                    pushType: nil,
-                    style: .standard,
-                    alertConfiguration: AlertConfiguration(
-                        title: "FR 9612",
-                        body: "Your train is coming up.",
-                        sound: .default
-                    ),
-                    start: now.addingTimeInterval(delay)
+                _ = try Activity.request(
+                    attributes: attributes, content: content, pushType: nil, style: .standard,
+                    alertConfiguration: TrainActivityManager.alertConfiguration(for: attributes),
+                    start: Date().addingTimeInterval(delay)
                 )
             } else {
-                // Straight onto the screen, for looking at rather than waiting for.
-                activity = try Activity.request(
-                    attributes: attributes,
-                    content: content,
-                    pushType: nil,
-                    style: .standard
-                )
+                _ = try Activity.request(attributes: attributes, content: content, pushType: nil, style: .standard)
             }
-            logger.info("Test live journey started, id \(activity.id, privacy: .public)")
-            return delay > 0
-                ? "Scheduled. Close Rail — it should appear in about \(Int(delay)) seconds."
-                : "Started."
         } catch {
-            return "Refused: \(error.localizedDescription)"
+            logger.error("Test live journey refused: \(error.localizedDescription, privacy: .public)")
         }
-    }
-
-    /// Starts a test journey right now, with no waiting.
-    ///
-    /// Reachable from a launch argument so a simulator run can put a live journey on
-    /// screen without anyone tapping anything — which is the only way to look at what
-    /// the Lock Screen and the island actually draw.
-    @discardableResult
-    static func startTestActivityNow() async -> String {
-        await scheduleTestActivity(in: 0)
-    }
-
-    /// Set by `-rail-test-activity` on the command line. Debug builds only.
-    static var isLaunchTestRequested: Bool {
-        ProcessInfo.processInfo.arguments.contains("-rail-test-activity")
-    }
-
-    /// Takes down everything, test journeys included.
-    static func endAll() async {
-        await TrainActivityManager.shared.endAll()
-    }
-
-    // MARK: - Helpers
-
-    /// Ids that match nothing in the store, so tapping the test activity exercises
-    /// the deep link's fallback to the main screen.
-    private static let testTrainID = UUID(uuidString: "DEADBEEF-0000-0000-0000-00000000FEED")!
-    private static let testSeatID = UUID(uuidString: "DEADBEEF-0000-0000-0000-00000000BEEF")!
-
-    private static func call(_ name: String, _ platform: String, _ at: Date, delay: Int) -> TrainJourney.Call {
-        let effective = at.addingTimeInterval(TimeInterval(delay * 60))
-        return TrainJourney.Call(
-            name: name,
-            platform: platform,
-            isSelected: true,
-            isCancelled: false,
-            isCompleted: false,
-            refTime: at,
-            departureScheduled: at,
-            departureEffective: effective,
-            arrivalScheduled: at,
-            arrivalEffective: effective,
-            departureDelay: delay,
-            arrivalDelay: delay
-        )
     }
 }
 #endif

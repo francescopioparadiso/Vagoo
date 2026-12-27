@@ -2,7 +2,7 @@ import Foundation
 import CoreData
 import Observation
 
-/// Watches SwiftData's CloudKit sync, so the app can say when it is downloading
+/// Watches the store's CloudKit sync, so the app can say when it is downloading
 /// from iCloud. iOS has no call to start or force a download; this only reports what
 /// the system does.
 @MainActor @Observable

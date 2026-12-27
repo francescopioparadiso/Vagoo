@@ -22,6 +22,13 @@
 			remoteGlobalIDString = 2C68D1CD2F2610B9002C0EAA;
 			remoteInfo = RailWidgetExtension;
 		};
+		2CAA0003000000000000B007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2C0E479B2ED8D7330024EF08 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2C0E47A22ED8D7330024EF08;
+			remoteInfo = Rail;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -45,6 +52,7 @@
 		2C68D1D22F2610B9002C0EAA /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		2C68D1EE2F261CB5002C0EAA /* RailWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RailWidgetExtension.entitlements; sourceTree = "<group>"; };
 		2CEB62652F2666E90093CDDF /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		2CAA0003000000000000B002 /* RailTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RailTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -76,7 +84,8 @@
 		2C68D1ED2F2612C3002C0EAA /* Exceptions for "RailWidget" folder in "Rail" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				SharedSwiftData.swift,
+				LiveActivity/JourneyPieces.swift,
+				SharedStore.swift,
 				TrainActivity.swift,
 			);
 			target = 2C0E47A22ED8D7330024EF08 /* Rail */;
@@ -109,6 +118,11 @@
 			path = RailWidget;
 			sourceTree = "<group>";
 		};
+		2CAA0003000000000000B001 /* RailTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = RailTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -138,6 +152,7 @@
 				2C68D1EE2F261CB5002C0EAA /* RailWidgetExtension.entitlements */,
 				2C0E47A52ED8D7330024EF08 /* Rail */,
 				2C68D1D42F2610B9002C0EAA /* RailWidget */,
+				2CAA0003000000000000B001 /* RailTests */,
 				2C68D1CF2F2610B9002C0EAA /* Frameworks */,
 				2C0E47A42ED8D7330024EF08 /* Products */,
 			);
@@ -148,6 +163,7 @@
 			children = (
 				2C0E47A32ED8D7330024EF08 /* Rail.app */,
 				2C68D1CE2F2610B9002C0EAA /* RailWidgetExtension.appex */,
+				2CAA0003000000000000B002 /* RailTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -212,6 +228,27 @@
 			productReference = 2C68D1CE2F2610B9002C0EAA /* RailWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		2CAA0003000000000000B003 /* RailTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2CAA0003000000000000B004 /* Build configuration list for PBXNativeTarget "RailTests" */;
+			buildPhases = (
+				2CAA0003000000000000B005 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2CAA0003000000000000B006 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				2CAA0003000000000000B001 /* RailTests */,
+			);
+			name = RailTests;
+			packageProductDependencies = (
+			);
+			productName = RailTests;
+			productReference = 2CAA0003000000000000B002 /* RailTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -227,6 +264,10 @@
 					};
 					2C68D1CD2F2610B9002C0EAA = {
 						CreatedOnToolsVersion = 26.0.1;
+					};
+					2CAA0003000000000000B003 = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = 2C0E47A22ED8D7330024EF08;
 					};
 				};
 			};
@@ -247,6 +288,7 @@
 			targets = (
 				2C0E47A22ED8D7330024EF08 /* Rail */,
 				2C68D1CD2F2610B9002C0EAA /* RailWidgetExtension */,
+				2CAA0003000000000000B003 /* RailTests */,
 			);
 		};
 /* End PBXProject section */
@@ -326,6 +368,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		2CAA0003000000000000B005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -333,6 +382,11 @@
 			isa = PBXTargetDependency;
 			target = 2C68D1CD2F2610B9002C0EAA /* RailWidgetExtension */;
 			targetProxy = 2C68D1E22F2610BB002C0EAA /* PBXContainerItemProxy */;
+		};
+		2CAA0003000000000000B006 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2C0E47A22ED8D7330024EF08 /* Rail */;
+			targetProxy = 2CAA0003000000000000B007 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -367,6 +421,7 @@
 				INFOPLIST_FILE = Rail/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Rail;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
+				INFOPLIST_KEY_NSContactsUsageDescription = "Shows the names and photos of the people you invite to follow a train. Contacts are read on this device and never uploaded.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Rail usa la posizione per calcolare la velocità del treno.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -431,6 +486,7 @@
 				INFOPLIST_FILE = Rail/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Rail;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
+				INFOPLIST_KEY_NSContactsUsageDescription = "Shows the names and photos of the people you invite to follow a train. Contacts are read on this device and never uploaded.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Rail usa la posizione per calcolare la velocità del treno.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -666,6 +722,44 @@
 			};
 			name = Release;
 		};
+		2CAA0003000000000000B008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7QM8T4XA98;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.francescoparadis.RailTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Rail.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Rail";
+			};
+			name = Debug;
+		};
+		2CAA0003000000000000B009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 7QM8T4XA98;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.francescoparadis.RailTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Rail.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Rail";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -692,6 +786,15 @@
 			buildConfigurations = (
 				2C68D1E62F2610BB002C0EAA /* Debug */,
 				2C68D1E72F2610BB002C0EAA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2CAA0003000000000000B004 /* Build configuration list for PBXNativeTarget "RailTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2CAA0003000000000000B008 /* Debug */,
+				2CAA0003000000000000B009 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 
 struct EditEmailView: View {
     // MARK: - Properties
@@ -7,7 +7,7 @@ struct EditEmailView: View {
     @Bindable var profile: UserProfile
     let accountID: UUID
 
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.openURL) private var openURL
 
     @State private var isPasswordVisible = false
@@ -197,8 +197,6 @@ struct EditEmailView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .all)
-        // keeps the standard grouped background so the sections stay legible in
-        // dark mode, where `appBackgroundColor` matches the row fill
         .background(appBackgroundColor.ignoresSafeArea())
         .navigationTitle(account?.email.isEmpty == false ? account!.email : String(localized: "Email Details"))
         .navigationBarTitleDisplayMode(.inline)
@@ -257,7 +255,7 @@ struct EditEmailView: View {
         guard let index = emails.firstIndex(where: { $0.id == accountID }) else { return }
         mutate(&emails[index])
         profile.emails = emails
-        try? modelContext.save()
+        try? viewContext.save()
     }
 }
 

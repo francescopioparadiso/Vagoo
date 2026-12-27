@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import StoreKit
 
 struct PastView: View {
@@ -15,10 +15,10 @@ struct PastView: View {
     @Binding var navigationPath: [Train]
     var isActive: Bool = true
 
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.locale) private var locale
-    @Query private var trains: [Train]
-    @Query private var stops: [Stop]
+    @Stored private var trains: [Train]
+    @Stored private var stops: [Stop]
 
     @State private var rowItems: [TrainRowItem] = []
     @State private var listNow = Date()
@@ -52,34 +52,11 @@ struct PastView: View {
     var body: some View {
         Group {
             if filteredRowItems.isEmpty {
-                if rowItems.isEmpty {
-                    ContentUnavailableView {
-                        Label("No past journeys", systemImage: "exclamationmark.magnifyingglass")
-                    } description: {
-                        Text("Add a new journey by tapping the button below.")
-                    } actions: {
-                        Button {
-                            Task {
-                                refreshRowItems()
-                            }
-                        } label: {
-                            Label("Refresh Network", systemImage: "arrow.clockwise")
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                    .padding()
-                    .fontDesign(appFontDesign)
-                    .foregroundStyle(Color.secondary)
-                } else {
-                    ContentUnavailableView(
-                        "No results",
-                        systemImage: "magnifyingglass",
-                        description: Text("No trains match \"\(searchText)\".")
-                    )
-                    .padding()
-                    .foregroundStyle(Color.secondary)
-                    .fontDesign(appFontDesign)
-                }
+                EmptyTrains(
+                    title: "No past journeys",
+                    description: "Add a new journey by tapping the button below.",
+                    search: rowItems.isEmpty ? nil : searchText
+                )
             } else {
                 List {
                     ForEach(groupedRowSections, id: \.title) { section in
@@ -94,7 +71,7 @@ struct PastView: View {
                                 .equatable()
                                 .listRowInsets(EdgeInsets())
                                 .listRowSeparator(.hidden)
-                        .listRowBackground(trainRowBackground(isSelected: sidebarBackground != nil && navigationPath.last?.id == item.train.id))
+                                .listRowBackground(trainRowBackground(isSelected: sidebarBackground != nil && navigationPath.last?.id == item.train.id))
                             }
                             .onDelete { offsets in
                                 deletePastTrains(at: offsets, in: section.items)
@@ -109,7 +86,6 @@ struct PastView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(sidebarBackground ?? appBackgroundColor)
         .onAppear {
             ReviewManager.shared.requestReviewIfAppropriate(action: requestReview)
             if rowItems.isEmpty {
@@ -156,15 +132,17 @@ struct PastView: View {
 
     private func deletePastTrains(at offsets: IndexSet, in sectionItems: [TrainRowItem]) {
         let items = offsets.compactMap { sectionItems.indices.contains($0) ? sectionItems[$0] : nil }
+        // out of the list first, as in `TodayView`
+        let deleted = Set(items.map(\.train.id))
+        withAnimation { rowItems.removeAll { deleted.contains($0.train.id) } }
         for item in items {
             Task {
                 await CalendarManager.shared.removeTrainEvent(train: item.train)
             }
             
             let relatedStops = stops.filter { $0.id == item.train.id }
-            relatedStops.forEach { modelContext.delete($0) }
-            modelContext.delete(item.train)
+            relatedStops.forEach { viewContext.delete($0) }
+            viewContext.delete(item.train)
         }
-        refreshRowItems()
     }
 }

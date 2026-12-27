@@ -9,7 +9,7 @@ struct Emails: Codable, Identifiable, Sendable {
         case content, passes
         case lastSyncedUID, lastSyncedPassUID, imapUIDValidity, passImapUIDValidity
         case pendingFailedUIDs, pendingFailedPassUIDs
-        case syncGenerator, passSyncGenerator
+        case syncGenerator, passSyncGenerator, addedKeys
     }
 
     // MARK: - Properties
@@ -40,6 +40,9 @@ struct Emails: Codable, Identifiable, Sendable {
     var pendingFailedPassUIDs: [UInt64]?
     var syncGenerator: Int?
     var passSyncGenerator: Int?
+    /// The tickets and passes already put in the app, by their `addedKey`, so one that
+    /// is deleted afterwards does not come back at the next refresh.
+    var addedKeys: Set<String> = []
 
     nonisolated init(
         id: UUID = UUID(),
@@ -98,6 +101,7 @@ struct Emails: Codable, Identifiable, Sendable {
         pendingFailedPassUIDs = try container.decodeIfPresent([UInt64].self, forKey: .pendingFailedPassUIDs)
         syncGenerator = try container.decodeIfPresent(Int.self, forKey: .syncGenerator)
         passSyncGenerator = try container.decodeIfPresent(Int.self, forKey: .passSyncGenerator)
+        addedKeys = try container.decodeIfPresent(Set<String>.self, forKey: .addedKeys) ?? []
     }
 
     // MARK: - Computed
@@ -160,5 +164,6 @@ struct Emails: Codable, Identifiable, Sendable {
         try container.encodeIfPresent(pendingFailedPassUIDs, forKey: .pendingFailedPassUIDs)
         try container.encodeIfPresent(syncGenerator, forKey: .syncGenerator)
         try container.encodeIfPresent(passSyncGenerator, forKey: .passSyncGenerator)
+        try container.encode(addedKeys, forKey: .addedKeys)
     }
 }

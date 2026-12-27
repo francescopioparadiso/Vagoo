@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 
 /// The board a station itself would show: everything leaving from, or arriving at,
 /// one station right now.
@@ -117,6 +117,9 @@ struct StationBoardView: View {
                 )
                 .searchFocused($isEditingStation)
                 .onSubmit(of: .search) { adoptFirstSuggestion() }
+                // just the letters: the stations are suggested by the bar over them
+                .autocorrectionDisabled()
+                .keyboardType(.asciiCapable)
             }
             // A station name is data and the fallback is a phrase, so each is passed
             // as the kind of Text it actually is.
@@ -224,12 +227,7 @@ struct StationBoardView: View {
     // MARK: - Subviews
 
     private var kindPicker: some View {
-        Picker("Board", selection: $kind) {
-            ForEach(StationBoardKind.allCases) { kind in
-                Text(kind.title).tag(kind)
-            }
-        }
-        .pickerStyle(.segmented)
+        SegmentedPicker(selection: $kind, values: StationBoardKind.allCases, title: \.title)
         .padding(.horizontal, 16)
         .padding(.top, 16)
         .padding(.bottom, 12)
@@ -359,7 +357,7 @@ struct StationBoardView: View {
         }
 
         suggestionTask = Task(priority: .userInitiated) {
-            let results = await StationBoardAPI.stations(matching: query)
+            let results = await StationSearch.boardStations(matching: query)
             guard !Task.isCancelled, stationText == query else { return }
             suggestions = results
         }
@@ -367,13 +365,11 @@ struct StationBoardView: View {
 }
 
 #Preview("Station Board") {
-    let schema = Schema([Train.self, Stop.self, Seat.self, Favorite.self, UserProfile.self])
-    let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: schema, configurations: configuration)
+    let container = AppStore.makeInMemoryContainer()
 
     return Color(uiColor: .systemBackground)
         .sheet(isPresented: .constant(true)) {
             StationBoardView()
-                .modelContainer(container)
+                .environment(\.managedObjectContext, container.viewContext)
         }
 }

@@ -7,6 +7,9 @@ class ReviewManager {
 
     private init() {}
 
+    /// False on the very first launch, before the main screen has shown.
+    static var hasLaunchedBefore: Bool { UserDefaults.standard.integer(forKey: "appLaunchCount") > 0 }
+
     func requestReviewIfAppropriate(action: RequestReviewAction) {
         guard !ScreenshotMode.isActive else { return }
         let currentCount = UserDefaults.standard.integer(forKey: "appLaunchCount")

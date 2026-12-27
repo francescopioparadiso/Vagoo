@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import StoreKit
 
 enum MainTab: Hashable {
@@ -12,7 +12,7 @@ struct ContentView: View {
 
     @Environment(\.requestReview) var requestReview
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.managedObjectContext) private var viewContext
 
     @State private var selectedSection: MainTab = .today
     @State private var deepLinks = DeepLinkRouter.shared
@@ -20,54 +20,25 @@ struct ContentView: View {
     @State private var searchText = ""
     @State private var navigationPath: [Train] = []
 
-    @Query(sort: \Favorite.index) private var favorites: [Favorite]
-    @Query private var profiles: [UserProfile]
-    @Query private var trains: [Train]
-    @Query private var stops: [Stop]
-    @Query private var seats: [Seat]
+    @Stored private var profiles: [UserProfile]
+    @Stored private var trains: [Train]
+    @Stored private var stops: [Stop]
+    @Stored private var seats: [Seat]
     @State private var profileSheet = false
-    /// Set by the mail sheet's shortcut: Profile opens already on Email settings.
-    @State private var profileOpensEmail = false
     @State private var addTrainSheet = false
     @State private var addPassSheet = false
     @State private var openPrincipalPassQR = false
-    @State private var favoriteTrainsSheet = false
-    @State private var emailImportSheet = false
     @State private var stationBoardSheet = false
-    @State private var fetchSheetDetent: PresentationDetent = .medium
-    @State private var ticketSyncProgresses: [String: EmailTicketSyncProgress] = [:]
-    @State private var isFetchingEmailTickets = false
-    /// Whether the running fetch gets the full progress view: it reads the whole
-    /// mailbox (the first scan, or a start-over), or there is no list yet to keep on
-    /// screen. Looking for what has arrived since, above a list, keeps the list.
-    @State private var isFullEmailScan = false
-    @State private var showFetchResultCard = false
-
-    /// Set only by previews and screenshot builds: it puts the mail button on the
-    /// toolbar in its finished state and keeps the auto-sync away from the network,
-    /// so a made-up mailbox stays made up. The app itself never passes it.
-    private let usesMockMailbox: Bool
-
-    /// Passed with `usesMockMailbox` so a screenshot can be taken at any hour and
-    /// still show the journeys where the mock data puts them.
+    @State private var assistantSheet = false
+    /// Kept here, so closing the chat doesn't lose it.
+    @State private var assistant = AssistantChat()
+    /// Passed by previews and screenshots, so one can be taken at any hour and still show
+    /// the journeys where the mock data puts them.
     private let previewNow: Date?
 
-    init(usesMockMailbox: Bool = false, previewNow: Date? = nil) {
-        self.usesMockMailbox = usesMockMailbox
+    init(previewNow: Date? = nil) {
         self.previewNow = previewNow
-        _showFetchResultCard = State(initialValue: usesMockMailbox)
     }
-    @State private var fetchedTicketsCount = 0
-    @State private var emailFetchTask: Task<Void, Never>?
-    @State private var accountProgresses: [AccountSyncProgress] = []
-    @State private var hasStartedAutoFetch = false
-    @State private var fetchingAccountEmails: [String] = []
-
-    @State private var favoritePreloadStates: [UUID: PreloadState] = [:]
-    @State private var preparedFavoriteTrains: [UUID: PreparedFavoriteTrain] = [:]
-    @State private var favoritePreloadTask: Task<Void, Never>?
-    @State private var favoriteRefreshGeneration = 0
-    @State private var hasPreloadedFavorites = false
 
     @State private var ticketTrainID: UUID? = nil
     @State private var ticketSeatID: UUID? = nil
@@ -77,26 +48,49 @@ struct ContentView: View {
     /// system moves the toolbar's buttons into it, one above the other. Other
     /// iPhones have no such inset, so the toolbar keeps its top and bottom bars.
     @State private var hasBezelStrip = false
+    /// How wide the list's column is, for the assistant's bar under it.
+    @State private var listWidth: CGFloat = 0
     private let cloudSync = CloudSyncMonitor.shared
+    @AppStorage(Onboarding.doneKey) private var isOnboarded = false
 
     // MARK: - Computed
 
-    private var fetchEmailsFound: Int {
-        let found = ticketSyncProgresses.values.map(\.emailsFound).reduce(0, +)
-        return found > 0 ? found : fetchedTicketsCount
+    /// Today is searched by asking, on the devices that can; the others keep the search field.
+    private var showsAssistant: Bool { selectedSection == .today && AssistantChat.isAvailable }
+
+    @ViewBuilder
+    private var assistantLabel: some View {
+        if hasBezelStrip && horizontalSizeClass != .regular {
+            // the strip only takes icons
+            Image(systemName: "sparkles")
+        } else {
+            // one text, icon included: a label built from several views is left out of the toolbar
+            Text("\(Text(Image(systemName: "sparkles")))  \(Text("Ask Rail").foregroundStyle(.secondary))")
+                // a toolbar button doesn't stretch by itself: this is what the two beside it leave
+                .frame(width: listWidth - 208, alignment: .leading)
+        }
     }
 
-    private var showsFullEmailScan: Bool {
-        isFetchingEmailTickets && isFullEmailScan
-    }
-
-    private var showsFetchToolbarButton: Bool {
-        isFetchingEmailTickets || showFetchResultCard
+    @ToolbarContentBuilder
+    private var searchToolbarItem: some ToolbarContent {
+        if showsAssistant, listWidth > 0 {
+            ToolbarItem(placement: .bottomBar) {
+                Button {
+                    HapticFeedback.confirm()
+                    assistantSheet = true
+                } label: {
+                    assistantLabel
+                }
+                .accessibilityLabel("Ask Rail")
+            }
+        } else if !showsAssistant {
+            DefaultToolbarItem(kind: .search, placement: .bottomBar)
+        }
     }
 
     @ToolbarContentBuilder
     private var boardToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .bottomBar) {
             Button {
                 HapticFeedback.tap()
                 stationBoardSheet = true
@@ -108,25 +102,11 @@ struct ContentView: View {
     }
 
     @ToolbarContentBuilder
-    private var mailToolbarItem: some ToolbarContent {
-        if showsFetchToolbarButton {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    openEmailFetchSheet()
-                } label: {
-                    // One plain symbol: a label built from several views is not
-                    // taken into the strip's capsule and is left out on its own.
-                    mailSymbol
-                }
-                .fontDesign(appFontDesign)
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
     private var profileToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            ProfileToolbarButton(profileSheet: $profileSheet, trailingInset: 0)
+            // the toolbar pulls the button in; the strip does not
+            ProfileToolbarButton(profileSheet: $profileSheet)
+                .padding(.trailing, hasBezelStrip ? 0 : -4)
         }
     }
 
@@ -137,146 +117,61 @@ struct ContentView: View {
         }
         .blendedToolbarItemBackground()
         
-        if hasBezelStrip {
-            // In the strip the buttons stack in the order they are declared. No negative
-            // padding, which would push an icon off the middle of its button.
-            if horizontalSizeClass == .regular {
-                // Opened out: timetables on their own, one spacer, then mail and profile.
-                boardToolbarItem
+        if !hasBezelStrip {
+            passToolbarItem
+            profileToolbarItem
+            bottomToolbar
+        } else if horizontalSizeClass == .regular {
+            // In the strip the buttons stack in the order they are declared. Opened out:
+            // passes on their own, one spacer, then the profile, and the bottom bar runs
+            // along the list's column as on any iPhone.
+            passToolbarItem
 
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
-                mailToolbarItem
-
-                profileToolbarItem
-            } else {
-                // Folded: profile and mail together, one spacer, then timetables.
-                profileToolbarItem
-
-                mailToolbarItem
-
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
-                boardToolbarItem
-            }
-
-            if horizontalSizeClass == .regular {
-                // Opened out, the bottom bar runs along the list's column as on any
-                // iPhone: pass, search, then favorites and add.
-                passToolbarItem
-
-                ToolbarSpacer(.fixed, placement: .bottomBar)
-
-                DefaultToolbarItem(kind: .search, placement: .bottomBar)
-
-                ToolbarSpacer(.fixed, placement: .bottomBar)
-
-                favoritesToolbarItem(tightened: true)
-                addToolbarItem
-            } else {
-                // The system shrinks the search field to a magnifier in the strip. It
-                // sits above the pass button, with the one spacer of the strip between.
-                DefaultToolbarItem(kind: .search, placement: .bottomBar)
-
-                ToolbarSpacer(.fixed, placement: .bottomBar)
-
-                passToolbarItem
-                favoritesToolbarItem(tightened: false)
-                addToolbarItem
-            }
+            profileToolbarItem
+            bottomToolbar
         } else {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    HapticFeedback.tap()
-                    stationBoardSheet = true
-                } label: {
-                    Image(systemName: "tablecells")
-                }
-                .fontDesign(appFontDesign)
-            }
+            // Folded: the profile, one spacer, then passes. The system shrinks the search
+            // field to a magnifier above the timetable button, with the one spacer of the
+            // strip between.
+            profileToolbarItem
 
-            if showsFetchToolbarButton {
-                // inside the condition: with no mail button to separate, the spacer
-                // would only strand the board button away from the profile
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        openEmailFetchSheet()
-                    } label: {
-                        emailFetchToolbarLabel
-                    }
-                    .fontDesign(appFontDesign)
-                    .padding(.trailing, -8)
-                }
-            }
-
-            ToolbarItem(placement: .topBarTrailing) {
-                ProfileToolbarButton(profileSheet: $profileSheet)
-            }
-
-            ToolbarItem(placement: .bottomBar) {
-                Button {
-                    HapticFeedback.confirm()
-                    addPassSheet = true
-                } label: {
-                    Image(systemName: "ticket")
-                }
-            }
+            passToolbarItem
+            searchToolbarItem
 
             ToolbarSpacer(.fixed, placement: .bottomBar)
+
+            boardToolbarItem
+            addToolbarItem
         }
+    }
 
-        if !hasBezelStrip {
-            DefaultToolbarItem(kind: .search, placement: .bottomBar)
-        }
+    /// Timetables, search, then add.
+    @ToolbarContentBuilder
+    private var bottomToolbar: some ToolbarContent {
+        boardToolbarItem
 
-        if !hasBezelStrip {
-            ToolbarSpacer(.fixed, placement: .bottomBar)
+        ToolbarSpacer(.fixed, placement: .bottomBar)
 
-            ToolbarItem(placement: .bottomBar) {
-                Button {
-                    HapticFeedback.confirm()
-                    favoriteTrainsSheet = true
-                } label: {
-                    Label("Favorites", systemImage: "heart")
-                }
-                .padding(.trailing, -8)
-            }
+        searchToolbarItem
 
-            ToolbarItem(placement: .bottomBar) {
-                Button {
-                    HapticFeedback.confirm()
-                    addTrainSheet = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-            }
-        }
+        ToolbarSpacer(.fixed, placement: .bottomBar)
+
+        addToolbarItem
     }
 
     @ToolbarContentBuilder
     private var passToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .bottomBar) {
+        ToolbarItem(placement: .topBarTrailing) {
             Button {
                 HapticFeedback.confirm()
                 addPassSheet = true
             } label: {
                 Image(systemName: "ticket")
             }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private func favoritesToolbarItem(tightened: Bool) -> some ToolbarContent {
-        ToolbarItem(placement: .bottomBar) {
-            Button {
-                HapticFeedback.confirm()
-                favoriteTrainsSheet = true
-            } label: {
-                Label("Favorites", systemImage: "heart")
-            }
-            .padding(.trailing, tightened ? -8 : 0)
         }
     }
 
@@ -298,33 +193,6 @@ struct ContentView: View {
         selectedSection == .today ? "Today" : "Past"
     }
 
-    private var fetchProgressTitle: String {
-        if ticketSyncProgresses.isEmpty {
-            return String(localized: "Connecting…")
-        }
-        if ticketSyncProgresses.values.allSatisfy({ $0.stage == .searching }) {
-            return String(localized: "Searching…")
-        }
-        if ticketSyncProgresses.values.allSatisfy({ $0.stage == .finished }) {
-            return String(localized: "Finishing up…")
-        }
-        return String(localized: "Fetching \(fetchGlobalPercentage)%")
-    }
-
-    private var fetchGlobalPercentage: Int {
-        let totalFound = accountProgresses.reduce(0) { $0 + $1.found }
-        let totalProcessed = accountProgresses.reduce(0) { $0 + $1.processed }
-        guard totalFound > 0 else { return 0 }
-        return min(100, Int((Double(totalProcessed) / Double(totalFound)) * 100))
-    }
-
-    private var fetchProgressSublabel: String? {
-        if ticketSyncProgresses.isEmpty {
-            return String(localized: "This can take a moment on the first scan.")
-        }
-        return nil
-    }
-
     // MARK: - Body
 
     var body: some View {
@@ -332,26 +200,22 @@ struct ContentView: View {
             .background(appBackgroundColor.ignoresSafeArea())
             .handlesSharedTrains { section in
                 // surface the imported journey instead of leaving it buried
-                withAnimation(.snappy) {
-                    profileSheet = false
-                    addTrainSheet = false
-                    addPassSheet = false
-                    favoriteTrainsSheet = false
-                    emailImportSheet = false
-                    stationBoardSheet = false
-                    navigationPath = []
-                    selectedSection = section
-                }
+                closeEverything(over: section)
             }
             .onChange(of: selectedSection) { _, _ in
                 navigationPath = []
+                searchText = ""
+            }
+            .onChange(of: trains.count) { _, _ in
+                // whoever shared the train on screen may have taken it back
+                navigationPath.removeAll { $0.managedObjectContext == nil }
             }
             .onAppear(perform: handleAppear)
             .alert(
                 "Fetching iCloud Data",
                 isPresented: Binding(
                     // only on an empty app: with trains already here the download runs quietly
-                    get: { cloudSync.showsFetchAlert && trains.isEmpty },
+                    get: { cloudSync.showsFetchAlert && trains.isEmpty && isOnboarded },
                     set: { if !$0 { cloudSync.dismissAlert() } }
                 )
             ) {
@@ -360,27 +224,13 @@ struct ContentView: View {
                 Text("Your trains and passes are being downloaded from iCloud. They will appear in a moment.")
             }
             .task {
-                await UserProfile.maintainSyncedProfile(in: modelContext)
+                await UserProfile.maintainSyncedProfile(in: viewContext)
             }
             .onChange(of: profiles.count) { _, _ in
-                UserProfile.reconcile(in: modelContext, createIfNeeded: false)
+                UserProfile.reconcile(in: viewContext, createIfNeeded: false)
             }
-            .onChange(of: favoriteTrainsSheet) { _, isOpen in
-                if isOpen {
-                    hasPreloadedFavorites = true
-                    reloadPreloadedFavorites()
-                }
-            }
-            .onChange(of: favorites.map(\.id)) { _, _ in
-                guard hasPreloadedFavorites || favoriteTrainsSheet else { return }
-                reloadPreloadedFavorites()
-            }
-            .onDisappear {
-                favoritePreloadTask?.cancel()
-                emailFetchTask?.cancel()
-            }
-            .sheet(isPresented: $profileSheet, onDismiss: { profileOpensEmail = false }) {
-                ProfileView(opensEmail: profileOpensEmail)
+            .sheet(isPresented: $profileSheet) {
+                ProfileView()
             }
             .sheet(isPresented: $addTrainSheet) {
                 AddTrainView(focusInitially: true)
@@ -393,18 +243,14 @@ struct ContentView: View {
                     openPrincipalPassQR = false
                 }
             }
-            .sheet(isPresented: $favoriteTrainsSheet) {
-                FavoriteTrainsView(
-                    preloadStates: $favoritePreloadStates,
-                    preparedTrains: $preparedFavoriteTrains,
-                    onTrainAdded: { selectedSection = .today }
-                )
-            }
-            .sheet(isPresented: $emailImportSheet) {
-                emailImportSheetContent
-            }
             .sheet(isPresented: $stationBoardSheet) {
                 StationBoardView()
+            }
+            .sheet(isPresented: $assistantSheet) {
+                AssistantView(chat: assistant) { train in
+                    assistantSheet = false
+                    navigationPath = [train]
+                }
             }
             .onOpenURL(perform: handleOpenURL)
             .onChange(of: deepLinks.pending) { _, _ in consumePendingDeepLink() }
@@ -439,7 +285,6 @@ struct ContentView: View {
                     journeyDetails(train)
                 }
                 .toolbar { mainToolbar }
-                .searchable(text: $searchText, prompt: "Search")
         }
     }
 
@@ -457,7 +302,6 @@ struct ContentView: View {
                 // The list is always there, so there is nothing to show or hide.
                 .toolbar(removing: .sidebarToggle)
                 .toolbar { mainToolbar }
-                .searchable(text: $searchText, prompt: "Search")
                 .navigationSplitViewColumnWidth(min: 380, ideal: 420, max: 480)
         } detail: {
             NavigationStack {
@@ -487,6 +331,12 @@ struct ContentView: View {
 
     private var sectionContent: some View {
         ZStack {
+            // on a view of its own: on the lists, coming and going would rebuild them
+            if !showsAssistant {
+                Color.clear
+                    .searchable(text: $searchText, prompt: "Search")
+            }
+
             PastView(
                 ticketTrainID: $ticketTrainID,
                 ticketSeatID: $ticketSeatID,
@@ -510,98 +360,13 @@ struct ContentView: View {
             .opacity(selectedSection == .today ? 1 : 0)
             .allowsHitTesting(selectedSection == .today)
         }
-    }
-
-    /// Two different views, not one symbol swapped: the rotation would carry over to
-    /// the envelope. Only the progress indicator turns.
-    @ViewBuilder
-    private var mailSymbol: some View {
-        if showsFullEmailScan {
-            Image(systemName: "progress.indicator")
-                .symbolEffect(.rotate.byLayer, options: .repeat(.continuous), isActive: true)
-        } else {
-            Image(systemName: "envelope")
-        }
-    }
-
-    private var emailFetchToolbarLabel: some View {
-        EmailFetchIcon(isFetching: showsFullEmailScan)
-    }
-
-    private var emailImportSheetContent: some View {
-        NavigationStack {
-            Group {
-                if showsFullEmailScan {
-                    EmailSyncProgressView(
-                        isFetching: isFetchingEmailTickets,
-                        progressTitle: fetchProgressTitle,
-                        globalPercentage: Double(fetchGlobalPercentage),
-                        accountProgresses: accountProgresses,
-                        progressSublabel: fetchProgressSublabel
-                    ) {
-                        emailFetchTask?.cancel()
-                        emailFetchTask = Task {
-                            await fetchEmailTickets(reloadAll: true)
-                        }
-                    }
-                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                } else {
-                    EmailTrainImportView(
-                        autoScanOnAppear: false,
-                        isFetchingNewest: isFetchingEmailTickets,
-                        onTrainAdded: { selectedSection = .today },
-                        onReloadRequested: {
-                            triggerEmailTicketRefresh(reloadAll: true)
-                        },
-                        onOpenEmailSettings: openEmailSettings
-                    )
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                }
-            }
-            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: showsFullEmailScan)
-        }
-        .presentationDetents(
-            showsFullEmailScan ? [.medium] : [.large],
-            selection: $fetchSheetDetent
-        )
-        .presentationDragIndicator(.hidden)
-        .presentationBackground(appBackgroundColor)
-        .onChange(of: showsFullEmailScan) { _, isFullScan in
-            fetchSheetDetent = isFullScan ? .medium : .large
-        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { listWidth = $0 }
     }
 
     private var sectionMenu: some View {
         Menu {
-            Button {
-                HapticFeedback.select()
-                selectedSection = .today
-            } label: {
-                Label {
-                    Text("Today")
-                } icon: {
-                    if selectedSection == .today {
-                        Image(systemName: "checkmark")
-                    } else {
-                        Image(systemName: "calendar.day.timeline.leading")
-                    }
-                }
-            }
-
-            Button {
-                HapticFeedback.select()
-                selectedSection = .past
-            } label: {
-                Label {
-                    Text("Past")
-                } icon: {
-                    if selectedSection == .past {
-                        Image(systemName: "checkmark")
-                    } else {
-                        Image(systemName: "clock.arrow.circlepath")
-                    }
-                }
-            }
+            sectionButton(.today, "Today", systemImage: "calendar.day.timeline.leading")
+            sectionButton(.past, "Past", systemImage: "clock.arrow.circlepath")
         } label: {
             // Keep a stable max-width footprint (Today + chevron) so iOS 26's
             // menu morph doesn't clip the label when the title gets wider.
@@ -618,6 +383,13 @@ struct ContentView: View {
         .buttonStyle(.plain)
     }
 
+    private func sectionButton(_ section: MainTab, _ title: LocalizedStringKey, systemImage: String) -> some View {
+        Button(title, systemImage: selectedSection == section ? "checkmark" : systemImage) {
+            HapticFeedback.select()
+            selectedSection = section
+        }
+    }
+
     private func sectionMenuLabel(_ title: LocalizedStringKey) -> some View {
         HStack(alignment: .center, spacing: 4) {
             Text(title)
@@ -632,21 +404,29 @@ struct ContentView: View {
 
     // MARK: - Actions
 
+    private func closeEverything(over section: MainTab) {
+        withAnimation(.snappy) {
+            profileSheet = false
+            addTrainSheet = false
+            addPassSheet = false
+            stationBoardSheet = false
+            assistantSheet = false
+            navigationPath = []
+            selectedSection = section
+        }
+    }
+
     private func handleAppear() {
         // A tap that launched the app parks its link before this view exists, and
         // onChange never fires for a value that was already there.
         consumePendingDeepLink()
 
         ReviewManager.shared.requestReviewIfAppropriate(action: requestReview)
-        if !hasStartedAutoFetch, !usesMockMailbox {
-            hasStartedAutoFetch = true
-            triggerEmailTicketRefresh()
-        }
 
         // Asked for here, at the app's own front door, rather than left to wait on
         // the Today list's first task: whichever train is running right now should
         // have its Live Activity up before the app is even navigated anywhere.
-        let currentTrains = trains
+        let currentTrains = trains.filter { !$0.isJoined }
         let currentStops = stops
         let currentSeats = seats
         Task {
@@ -687,16 +467,7 @@ struct ContentView: View {
 
         // A link can arrive over anything that happens to be open — a board sheet,
         // an import sheet — so clear the way to the journey it names.
-        withAnimation(.snappy) {
-            profileSheet = false
-            addTrainSheet = false
-            addPassSheet = false
-            favoriteTrainsSheet = false
-            emailImportSheet = false
-            stationBoardSheet = false
-            navigationPath = []
-            selectedSection = .today
-        }
+        closeEverything(over: .today)
 
         // Then push, and only then. Asking for the journey in the same turn races
         // the sheet on its way out and arrives at an empty details screen.
@@ -710,159 +481,13 @@ struct ContentView: View {
             ticketTrainID = trainID
         }
     }
-
-    /// The shortcut in the mail sheet when no mailbox is linked: close it, then open
-    /// Profile on Email settings once the sheet is gone (two sheets can't swap in one turn).
-    private func openEmailSettings() {
-        emailImportSheet = false
-        pendingRouteTask?.cancel()
-        pendingRouteTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
-            profileOpensEmail = true
-            profileSheet = true
-        }
-    }
-
-    private func openEmailFetchSheet() {
-        HapticFeedback.tap()
-        let opensOnFullScan = isFetchingEmailTickets
-            ? isFullEmailScan
-            : !usesMockMailbox && showsProgressLayout(reloadAll: false)
-        fetchSheetDetent = opensOnFullScan ? .medium : .large
-        emailImportSheet = true
-        // Opening the mailbox looks for what has arrived since the last sync and
-        // nothing more: stored emails are never read a second time. Starting over
-        // is what the refresh button inside the sheet is for.
-        if !usesMockMailbox {
-            triggerEmailTicketRefresh()
-        }
-    }
-
-    private func triggerEmailTicketRefresh(reloadAll: Bool = false) {
-        guard !isFetchingEmailTickets else { return }
-        emailFetchTask = Task {
-            await fetchEmailTickets(reloadAll: reloadAll)
-        }
-    }
-
-    /// A single, already-synced mailbox with nothing found yet would otherwise show
-    /// only a spinner: with no list to keep on screen, it gets the progress layout.
-    private func showsProgressLayout(reloadAll: Bool) -> Bool {
-        guard let profile = profiles.primary else { return false }
-        return needsFullEmailScan(reloadAll: reloadAll) || EmailTicketSyncService.tickets(from: profile).isEmpty
-    }
-
-    private func needsFullEmailScan(reloadAll: Bool) -> Bool {
-        guard let profile = profiles.primary else { return false }
-        return reloadAll || profile.emails
-            .filter(\.hasConfiguredCredentials)
-            .contains(where: \.needsFullMailboxScan)
-    }
-
-    @MainActor
-    private func fetchEmailTickets(reloadAll: Bool = false) async {
-        guard let profile = profiles.primary else { return }
-        isFullEmailScan = showsProgressLayout(reloadAll: reloadAll)
-        isFetchingEmailTickets = true
-        showFetchResultCard = false
-        ticketSyncProgresses = [:]
-        accountProgresses = []
-
-        let configured = profile.emails.filter(\.hasConfiguredCredentials)
-        fetchingAccountEmails = configured.map(\.email)
-        accountProgresses = configured.map { AccountSyncProgress(email: $0.email, found: 0, processed: 0) }
-        
-        let accounts = await validatedEmailAccounts(from: profile)
-
-        await withTaskGroup(of: Void.self) { group in
-            for account in accounts {
-                group.addTask { @MainActor in
-                    guard let progressIndex = accountProgresses.firstIndex(where: { $0.email == account.email }) else { return }
-                    do {
-                        _ = try await EmailTicketSyncService.syncAccount(
-                            accountID: account.id,
-                            profile: profile,
-                            modelContext: modelContext,
-                            reloadAll: reloadAll
-                        ) { progress in
-                            ticketSyncProgresses[progress.accountEmail] = progress
-                            if progress.stage == .downloading || progress.stage == .fetchingDetails {
-                                accountProgresses[progressIndex].found = progress.emailsFound
-                                accountProgresses[progressIndex].processed = progress.emailsDownloaded
-                            }
-                        }
-                        accountProgresses[progressIndex].processed = accountProgresses[progressIndex].found
-                    } catch {
-                    }
-                }
-            }
-        }
-
-        if !Task.isCancelled {
-            fetchedTicketsCount = EmailTicketSyncService.tickets(from: profile).count
-            isFetchingEmailTickets = false
-            showFetchResultCard = true
-        }
-    }
-
-    private func reloadPreloadedFavorites() {
-        favoritePreloadTask?.cancel()
-        favoritePreloadTask = Task {
-            await refreshPreloadedFavorites()
-        }
-    }
-
-    private func refreshPreloadedFavorites() async {
-        favoriteRefreshGeneration &+= 1
-        let generation = favoriteRefreshGeneration
-
-        let currentFavorites = favorites
-        await MainActor.run {
-            favoritePreloadStates = Dictionary(uniqueKeysWithValues: currentFavorites.map { ($0.id, PreloadState.loading) })
-            preparedFavoriteTrains = [:]
-        }
-
-        await withTaskGroup(of: (UUID, PreparedFavoriteTrain?).self) { group in
-            for favorite in currentFavorites {
-                let favoriteID = favorite.id
-                group.addTask {
-                    let prepared = await FavoriteTrainService.loadTodayTrain(for: favorite)
-                    return (favoriteID, prepared)
-                }
-            }
-
-            for await (favoriteID, prepared) in group {
-                await MainActor.run {
-                    guard generation == favoriteRefreshGeneration else { return }
-
-                    var states = favoritePreloadStates
-                    var trains = preparedFavoriteTrains
-
-                    if let prepared {
-                        trains[favoriteID] = prepared
-                        states[favoriteID] = .ready
-                    } else {
-                        trains.removeValue(forKey: favoriteID)
-                        states[favoriteID] = .unavailable
-                    }
-
-                    favoritePreloadStates = states
-                    preparedFavoriteTrains = trains
-                }
-            }
-        }
-    }
-
 }
 
 private struct ProfileToolbarButton: View {
     // MARK: - Properties
 
-    @Query private var profiles: [UserProfile]
+    @Stored private var profiles: [UserProfile]
     @Binding var profileSheet: Bool
-    /// The toolbar pulls the button in; a column of its own does not.
-    var trailingInset: CGFloat = -4
     @State private var profileImage: UIImage?
 
     // MARK: - Body
@@ -889,7 +514,6 @@ private struct ProfileToolbarButton: View {
         }
         .onAppear { refreshImage() }
         .onChange(of: profiles.primary?.photo) { _, _ in refreshImage() }
-        .padding(.trailing, trailingInset)
     }
 
     // MARK: - Actions
@@ -908,33 +532,7 @@ private struct ProfileToolbarButton: View {
 }
 
 #Preview("Content View") {
-    ContentView(usesMockMailbox: true, previewNow: PreviewMockData.moment)
-        .modelContainer(PreviewMockData.makeContainer())
+    ContentView(previewNow: PreviewMockData.moment)
+        .environment(\.managedObjectContext, PreviewMockData.makeContainer().viewContext)
         .environment(\.locale, Locale(identifier: "it"))
-}
-
-/// The toolbar's mail icon: an envelope at rest, a turning spinner while fetching.
-///
-/// They are two views, both always there, faded one into the other. As one view
-/// whose symbol changed, the spinner's turn in progress carried on after the
-/// envelope had taken its place, so the envelope was seen to spin.
-struct EmailFetchIcon: View {
-    let isFetching: Bool
-
-    var body: some View {
-        ZStack {
-            Image(systemName: "envelope")
-                .opacity(isFetching ? 0 : 1)
-                .scaleEffect(isFetching ? 0.6 : 1)
-                .blur(radius: isFetching ? 2 : 0)
-
-            Image(systemName: "progress.indicator")
-                .symbolEffect(.rotate.byLayer, options: .repeat(.continuous), isActive: isFetching)
-                .opacity(isFetching ? 1 : 0)
-                .scaleEffect(isFetching ? 1 : 0.6)
-                .blur(radius: isFetching ? 0 : 2)
-        }
-        .foregroundStyle(Color.primary)
-        .animation(.smooth, value: isFetching)
-    }
 }

@@ -1,130 +1,50 @@
 import Foundation
-import SwiftData
+import CoreData
 import WidgetKit
-
-enum EmailTicketSyncStage: Sendable {
-    case searching
-    case downloading
-    case fetchingDetails
-    case finished
-}
-
-struct EmailTicketSyncProgress: Sendable {
-    let accountEmail: String
-    let stage: EmailTicketSyncStage
-    let emailsFound: Int
-    let emailsDownloaded: Int
-    let emailsSkipped: Int
-    let latestWarning: String?
-    let detailsTotal: Int
-    let detailsCompleted: Int
-    let newTicketsCount: Int
-}
-
-struct EmailAccountSyncResult: Sendable {
-    let warnings: [String]
-}
 
 enum EmailTicketSyncService {
     @MainActor
     static func syncAccount(
         accountID: UUID,
         profile: UserProfile,
-        modelContext: ModelContext,
-        reloadAll: Bool = false,
-        progress: ((EmailTicketSyncProgress) -> Void)? = nil
-    ) async throws -> EmailAccountSyncResult {
-        guard let emailIndex = profile.emails.firstIndex(where: { $0.id == accountID }) else {
-            return EmailAccountSyncResult(warnings: [])
-        }
-        let account = profile.emails[emailIndex]
+        viewContext: NSManagedObjectContext
+    ) async throws {
+        guard let emailIndex = profile.emails.firstIndex(where: { $0.id == accountID }) else { return }
 
         var updatedEmails = profile.emails
         let sampleIDs = Set(updatedEmails[emailIndex].content.filter(\.isSampleTicket).map(\.id))
         if !sampleIDs.isEmpty {
             updatedEmails[emailIndex].content.removeAll { $0.isSampleTicket }
             profile.emails = updatedEmails
-            try deleteTrains(linkedTo: sampleIDs, modelContext: modelContext)
-            try modelContext.save()
+            try deleteTrains(linkedTo: sampleIDs, viewContext: viewContext)
+            try viewContext.save()
         }
 
-        // Full scan only on first sync (or after a parser upgrade). Opening the mailbox
+        // Full scan only on first sync (or after a parser upgrade). A refresh
         // is incremental: it reads what arrived since `lastSyncedUID` and nothing else.
-        let needsFullScan = reloadAll || updatedEmails[emailIndex].needsFullMailboxScan
+        let needsFullScan = updatedEmails[emailIndex].needsFullMailboxScan
         if needsFullScan {
             updatedEmails = profile.emails
             updatedEmails[emailIndex].lastSyncedUID = nil
             updatedEmails[emailIndex].pendingFailedUIDs = nil
 
-            // The refresh button means start over: the cached tickets go and the whole
-            // mailbox is read again. Trains already added to Today are left alone —
-            // they belong to the user, and this cache is only how they got there.
-            if reloadAll {
-                updatedEmails[emailIndex].content = []
-            }
-
             profile.emails = updatedEmails
-            try modelContext.save()
+            try viewContext.save()
         }
 
         let accountSnapshot = profile.emails[emailIndex]
-        progress?(progressValue(account: accountSnapshot.email, stage: .searching))
         let fetchResult = try await EmailTrainFetcher(account: accountSnapshot).fetchEmails(
             afterUID: needsFullScan ? nil : accountSnapshot.lastSyncedUID,
             expectedUIDValidity: needsFullScan ? nil : accountSnapshot.imapUIDValidity,
             retryUIDs: needsFullScan ? [] : (accountSnapshot.pendingFailedUIDs ?? [])
-        ) { value in
-            progress?(
-                EmailTicketSyncProgress(
-                    accountEmail: account.email,
-                    stage: .downloading,
-                    emailsFound: value.found,
-                    emailsDownloaded: value.processed,
-                    emailsSkipped: value.skipped,
-                    latestWarning: value.latestWarning,
-                    detailsTotal: 0,
-                    detailsCompleted: 0,
-                    newTicketsCount: 0
-                )
-            )
-        }
+        )
         try Task.checkCancellation()
-        let (pending, newCount) = try saveFetchedEmails(
+        try saveFetchedEmails(
             fetchResult,
             emailIndex: emailIndex,
             profile: profile,
-            modelContext: modelContext
+            viewContext: viewContext
         )
-        progress?(
-            EmailTicketSyncProgress(
-                accountEmail: account.email,
-                stage: .finished,
-                emailsFound: fetchResult.foundCount,
-                emailsDownloaded: fetchResult.emails.count,
-                emailsSkipped: fetchResult.failedUIDs.count + fetchResult.rejectedUIDs.count,
-                latestWarning: nil,
-                detailsTotal: pending.count,
-                detailsCompleted: pending.count,
-                newTicketsCount: newCount
-            )
-        )
-        return EmailAccountSyncResult(warnings: fetchResult.warnings)
-    }
-
-    static func tickets(from profile: UserProfile) -> [(account: Emails, ticket: EmailContent)] {
-        profile.emails.filter(\.isEnabled).flatMap { account in
-            account.content
-                .filter { !$0.isSampleTicket }
-                .map { (account, $0) }
-        }
-        .sorted {
-            if $0.ticket.isImportEligible != $1.ticket.isImportEligible {
-                return $0.ticket.isImportEligible
-            }
-            let lhs = $0.ticket.departureDate ?? $0.ticket.date
-            let rhs = $1.ticket.departureDate ?? $1.ticket.date
-            return $0.ticket.isImportEligible ? lhs < rhs : lhs > rhs
-        }
     }
 
     @MainActor
@@ -132,8 +52,8 @@ enum EmailTicketSyncService {
         _ result: EmailFetchResult,
         emailIndex: Int,
         profile: UserProfile,
-        modelContext: ModelContext
-    ) throws -> ([EmailContent], Int) {
+        viewContext: NSManagedObjectContext
+    ) throws {
         var updatedEmails = profile.emails
         var updatedAccount = updatedEmails[emailIndex]
 
@@ -141,7 +61,6 @@ enum EmailTicketSyncService {
             updatedAccount.content = []
         }
 
-        var newCount = 0
         for item in result.emails {
             if let index = updatedAccount.content.firstIndex(where: { $0.imapUID == item.imapUID && $0.leg == item.leg }) {
                 applyParsedJourney(from: item, to: &updatedAccount.content[index])
@@ -157,7 +76,6 @@ enum EmailTicketSyncService {
                 }
             } else {
                 updatedAccount.content.append(emailContent(from: item))
-                newCount += 1
             }
         }
         updatedAccount.lastSyncedUID = result.highestUID
@@ -169,9 +87,7 @@ enum EmailTicketSyncService {
 
         updatedEmails[emailIndex] = updatedAccount
         profile.emails = updatedEmails
-        try modelContext.save()
-
-        return (profile.emails[emailIndex].content.filter(\.shouldFetchCheckInDetails), newCount)
+        try viewContext.save()
     }
 
     private static func emailContent(from item: FetchedEmail) -> EmailContent {
@@ -223,7 +139,7 @@ enum EmailTicketSyncService {
         checkInID: String,
         emailIndex: Int,
         profile: UserProfile,
-        modelContext: ModelContext
+        viewContext: NSManagedObjectContext
     ) async throws {
         guard !checkInID.isEmpty else { return }
 
@@ -250,7 +166,7 @@ enum EmailTicketSyncService {
             updatedEmails[emailIndex].content[index].detailsFetchedAt = .now
             updatedEmails[emailIndex].content[index].detailsError = nil
             profile.emails = updatedEmails
-            try modelContext.save()
+            try viewContext.save()
             return
         }
 
@@ -298,7 +214,7 @@ enum EmailTicketSyncService {
         updatedEmails[emailIndex].content[ticketIndex].detailsFetchedAt = .now
         updatedEmails[emailIndex].content[ticketIndex].detailsError = nil
         profile.emails = updatedEmails
-        try modelContext.save()
+        try viewContext.save()
     }
 
     private static func isMidnightOnly(_ date: Date?) -> Bool {
@@ -310,33 +226,13 @@ enum EmailTicketSyncService {
     }
 
     @MainActor
-    private static func deleteTrains(linkedTo ticketIDs: Set<UUID>, modelContext: ModelContext) throws {
+    private static func deleteTrains(linkedTo ticketIDs: Set<UUID>, viewContext: NSManagedObjectContext) throws {
         guard !ticketIDs.isEmpty else { return }
-        let trains = try modelContext.fetch(FetchDescriptor<Train>())
+        let trains = try viewContext.all(Train.self)
         for train in trains where train.sourceEmailTicketID.map(ticketIDs.contains) == true {
-            let trainID = train.id
-            let stops = try modelContext.fetch(FetchDescriptor<Stop>(predicate: #Predicate { $0.id == trainID }))
-            let seats = try modelContext.fetch(FetchDescriptor<Seat>(predicate: #Predicate { $0.trainID == trainID }))
-            stops.forEach(modelContext.delete)
-            seats.forEach(modelContext.delete)
-            modelContext.delete(train)
+            try viewContext.all(Stop.self, where: .stops(of: train.id)).forEach(viewContext.delete)
+            try viewContext.all(Seat.self, where: .seats(of: train.id)).forEach(viewContext.delete)
+            viewContext.delete(train)
         }
-    }
-
-    private static func progressValue(
-        account: String,
-        stage: EmailTicketSyncStage
-    ) -> EmailTicketSyncProgress {
-        EmailTicketSyncProgress(
-            accountEmail: account,
-            stage: stage,
-            emailsFound: 0,
-            emailsDownloaded: 0,
-            emailsSkipped: 0,
-            latestWarning: nil,
-            detailsTotal: 0,
-            detailsCompleted: 0,
-            newTicketsCount: 0
-        )
     }
 }

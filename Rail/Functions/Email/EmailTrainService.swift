@@ -1,5 +1,5 @@
 import Foundation
-import SwiftData
+import CoreData
 
 struct PreparedEmailTrain {
     let prepared: PreparedFavoriteTrain
@@ -7,6 +7,107 @@ struct PreparedEmailTrain {
 }
 
 enum EmailTrainService {
+    /// How many tickets of a mailbox are looked up at once.
+    private static let concurrency = 4
+
+    /// Reads the linked mailboxes for the tickets that arrived since the last time and
+    /// adds the train of each one that is not in the app yet, as soon as it is found.
+    @MainActor
+    static func importNewTrains(profile: UserProfile, viewContext: NSManagedObjectContext) async {
+        await forEachMailbox(of: profile) { accountID in
+            // a mailbox that fails now may still have tickets left from the last sync
+            try? await EmailTicketSyncService.syncAccount(accountID: accountID, profile: profile, viewContext: viewContext)
+            await addTrains(accountID: accountID, profile: profile, viewContext: viewContext)
+        }
+    }
+
+    @MainActor
+    static func addTrains(accountID: UUID, profile: UserProfile, viewContext: NSManagedObjectContext) async {
+        // today's tickets and the ones still to come
+        let tickets = profile.emails.first { $0.id == accountID }?.content
+            .filter { $0.isImportEligible && !$0.isSampleTicket } ?? []
+
+        // A few at a time: each waits mostly on the network — the ticket's email,
+        // then the train's route — so running them side by side is what saves time.
+        await withTaskGroup(of: Void.self) { group in
+            for (index, ticket) in tickets.enumerated() {
+                if index >= concurrency { await group.next() }
+                group.addTask { await addTrain(of: ticket, accountID: accountID, profile: profile, viewContext: viewContext) }
+            }
+        }
+    }
+
+    @MainActor
+    private static func addTrain(of ticket: EmailContent, accountID: UUID, profile: UserProfile, viewContext: NSManagedObjectContext) async {
+        let addedKeys = profile.emails.first { $0.id == accountID }?.addedKeys ?? []
+        let existing = storedTrain(for: ticket, viewContext: viewContext)
+        // a train that came from this ticket while its seats could not be read, or one whose
+        // ticket was bought after it was added
+        let seats = existing.map { storedSeats(of: $0, viewContext: viewContext) } ?? []
+        let isNew = !addedKeys.contains(ticket.addedKey)
+        let lacksSeats = existing != nil && (existing?.sourceEmailTicketID == ticket.id
+            ? !ticket.hasLoadedDetails
+            : isNew && (seats.isEmpty || seats.contains { $0.image == nil }))
+
+        if !lacksSeats {
+            guard isNew else { return }
+            guard existing == nil else {
+                profile.markAdded(ticket.addedKey, accountID: accountID)
+                return
+            }
+        }
+
+        // the passengers, their seats and QR codes
+        var ticket = ticket
+        if !ticket.hasLoadedDetails, let emailIndex = profile.emails.firstIndex(where: { $0.id == accountID }) {
+            try? await EmailTicketSyncService.fetchAndSaveTicketDetails(
+                for: ticket.id, checkInID: ticket.link, emailIndex: emailIndex, profile: profile, viewContext: viewContext
+            )
+            ticket = profile.emails.first { $0.id == accountID }?.content.first { $0.id == ticket.id } ?? ticket
+        }
+
+        if lacksSeats, let existing {
+            if seats.isEmpty {
+                addSeats(ticket.passengers, trainID: existing.id, profile: profile, viewContext: viewContext)
+            }
+            // the website that sold a seat does not always give its code
+            for seat in seats where seat.image == nil {
+                seat.image = ticket.passengers.first {
+                    !$0.qrcode.isEmpty && "\($0.carriage)" == seat.carriage && $0.seat == seat.number
+                }?.qrcode
+            }
+            try? viewContext.save()
+            if ticket.hasLoadedDetails { profile.markAdded(ticket.addedKey, accountID: accountID) }
+            return
+        }
+
+        // looked for again: another mailbox can bring the same train meanwhile
+        guard let prepared = await loadTrain(for: ticket),
+              storedTrain(for: ticket, viewContext: viewContext) == nil else { return }
+        savePreparedTrain(prepared, sourceTicketID: ticket.id, viewContext: viewContext, profile: profile)
+        profile.markAdded(ticket.addedKey, accountID: accountID)
+    }
+
+    /// The train the app already has for a ticket: the one it was added from, or the same
+    /// number leaving on the same day, however it was added.
+    @MainActor
+    private static func storedTrain(for ticket: EmailContent, viewContext: NSManagedObjectContext) -> Train? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Rome") ?? .current
+        let trains = ((try? viewContext.all(Train.self)) ?? []).filter { !$0.isJoined }
+
+        return trains.first { $0.sourceEmailTicketID == ticket.id } ?? trains.first { train in
+            guard let departure = ticket.departureDate, trainNumbersMatch(train.number, ticket.trainNumber) else { return false }
+            let stops = (try? viewContext.all(Stop.self, where: .stops(of: train.id))) ?? []
+            return calendar.isDate(StopSummary.calculate(in: stops).first.dep_time_id, inSameDayAs: departure)
+        }
+    }
+
+    @MainActor
+    private static func storedSeats(of train: Train, viewContext: NSManagedObjectContext) -> [Seat] {
+        (try? viewContext.all(Seat.self, where: .seats(of: train.id))) ?? []
+    }
+
     static func loadTrain(for ticket: EmailContent) async -> PreparedEmailTrain? {
         if ticket.isItalo { return await loadItaloTrain(for: ticket) }
 
@@ -95,7 +196,7 @@ enum EmailTrainService {
 
         var info: [String: Any]?
         if calendar.isDateInToday(departure),
-           let live = await ItaloAPI().info(identifier: ticket.trainNumber, shouldFetchWeather: false),
+           let live = await ItaloAPI().info(identifier: ticket.trainNumber),
            matchesDepartureDay(info: live, departureDay: departure, fromStation: from.name, calendar: calendar) {
             info = live
         }
@@ -115,7 +216,7 @@ enum EmailTrainService {
     static func savePreparedTrain(
         _ emailTrain: PreparedEmailTrain,
         sourceTicketID: UUID,
-        modelContext: ModelContext,
+        viewContext: NSManagedObjectContext,
         profile: UserProfile?
     ) {
         let prepared = emailTrain.prepared
@@ -134,7 +235,7 @@ enum EmailTrainService {
             issue: info["issue"] as? String ?? "",
             sourceEmailTicketID: sourceTicketID
         )
-        modelContext.insert(train)
+        viewContext.insert(train)
 
         let stops = info["stops"] as? [[String: Any]] ?? []
         let names = stops.compactMap { $0["name"] as? String }
@@ -152,7 +253,7 @@ enum EmailTrainService {
                 id: id,
                 name: stop["name"] as? String ?? "",
                 platform: stop["platform"] as? String ?? "",
-                weather: stop["weather"] as? String ?? "",
+                weather: "",
                 is_selected: isSelected,
                 status: stop["status"] as? Int ?? 0,
                 is_completed: stop["is_completed"] as? Bool ?? false,
@@ -165,32 +266,12 @@ enum EmailTrainService {
                 arr_time_eff: stop["arr_time_eff"] as? Date ?? .distantPast,
                 ref_time: stop["ref_time"] as? Date ?? .distantPast
             )
-            modelContext.insert(stopToAdd)
+            viewContext.insert(stopToAdd)
             addedStops.append(stopToAdd)
         }
 
-        var addedSeats: [Seat] = []
-        let profileName = profile?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        for passenger in emailTrain.passengers {
-            let seatName: String = {
-                if emailTrain.passengers.count == 1, !profileName.isEmpty {
-                    return profileName
-                }
-                return passenger.name
-            }()
-            let seat = Seat(
-                id: UUID(),
-                trainID: id,
-                name: seatName,
-                carriage: passenger.carriage == 0 ? "" : "\(passenger.carriage)",
-                number: passenger.seat,
-                image: passenger.qrcode.isEmpty ? nil : passenger.qrcode
-            )
-            modelContext.insert(seat)
-            addedSeats.append(seat)
-        }
-
-        try? modelContext.save()
+        let addedSeats = addSeats(emailTrain.passengers, trainID: id, profile: profile, viewContext: viewContext)
+        try? viewContext.save()
 
         if let profile, profile.calendarSettings.autoSyncToCalendar {
             let settings = profile.calendarSettings
@@ -207,6 +288,30 @@ enum EmailTrainService {
         }
 
         reloadWidgetTimelines()
+    }
+
+    /// A ticket with one passenger is the user's own, so it takes the profile's name.
+    @MainActor
+    @discardableResult
+    static func addSeats(
+        _ passengers: [EmailContentPassenger],
+        trainID: UUID,
+        profile: UserProfile?,
+        viewContext: NSManagedObjectContext
+    ) -> [Seat] {
+        let profileName = profile?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return passengers.map { passenger in
+            let seat = Seat(
+                id: UUID(),
+                trainID: trainID,
+                name: passengers.count == 1 && !profileName.isEmpty ? profileName : passenger.name,
+                carriage: passenger.carriage == 0 ? "" : "\(passenger.carriage)",
+                number: passenger.seat,
+                image: passenger.qrcode.isEmpty ? nil : passenger.qrcode
+            )
+            viewContext.insert(seat)
+            return seat
+        }
     }
 
     /// A run of a train moved `dayOffset` days on, as the timetable for that day:
@@ -293,8 +398,9 @@ enum EmailTrainService {
 
     private static func stationsMatch(_ lhs: String?, _ rhs: String) -> Bool {
         guard let lhs else { return false }
-        let a = lhs.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let b = rhs.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        // letters only: tickets say "Venezia S. Lucia", the live feed "Venezia S.Lucia"
+        let a = lhs.lowercased().filter(\.isLetter)
+        let b = rhs.lowercased().filter(\.isLetter)
         return a == b || a.contains(b) || b.contains(a)
     }
 

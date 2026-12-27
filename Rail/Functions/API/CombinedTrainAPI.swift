@@ -32,12 +32,12 @@ func fetchCommonTrainList(number: String) async -> [[String: Any]] {
 
                 if timestamp >= earliestTimestamp {
                     let identifier = "\(code)/\(number)/\(timestamp)"
-                    group.addTask { await TrenitaliaAPI().info(identifier: identifier, shouldFetchWeather: false) }
+                    group.addTask { await TrenitaliaAPI().info(identifier: identifier) }
                 }
             }
 
             if !number.isEmpty {
-                group.addTask { await ItaloAPI().info(identifier: number, shouldFetchWeather: false) }
+                group.addTask { await ItaloAPI().info(identifier: number) }
             }
 
             for await result in group {

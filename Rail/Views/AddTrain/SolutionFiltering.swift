@@ -5,10 +5,25 @@ import SwiftUI
 enum SolutionSortField: Hashable {
     case duration, price
 
+    var title: LocalizedStringKey {
+        switch self {
+        case .duration: "Duration"
+        case .price: "Cost"
+        }
+    }
+
     var icon: String {
         switch self {
-        case .duration: return "clock"
-        case .price: return "eurosign"
+        case .duration: "clock"
+        case .price: "eurosign"
+        }
+    }
+
+    /// For the toolbar button while this is the order.
+    var selectedIcon: String {
+        switch self {
+        case .duration: "clock.fill"
+        case .price: "eurosign.circle.fill"
         }
     }
 }
@@ -18,89 +33,66 @@ struct SolutionSort: Hashable {
     let field: SolutionSortField
     var isAscending: Bool
 
-    var icon: String { isAscending ? "arrow.down" : "arrow.up" }
+    var title: LocalizedStringKey {
+        switch field {
+        case .duration: isAscending ? "Fastest first" : "Slowest first"
+        case .price: isAscending ? "Cheapest first" : "Most expensive first"
+        }
+    }
 }
 
 // MARK: - Filtering
 
-/// A range bucket over duration (minutes) or price (currency units).
-struct SolutionBucket: Identifiable, Hashable {
-    let id: Int
-    /// Exclusive lower bound; nil for the first bucket.
-    let lowerBound: Double?
-    /// Inclusive upper bound; nil for the last bucket.
-    let upperBound: Double?
-
-    func contains(_ value: Double) -> Bool {
-        if let lower = lowerBound, value <= lower { return false }
-        if let upper = upperBound, value > upper { return false }
-        return true
-    }
-}
-
 struct SolutionFilters: Hashable {
     /// Number of changes; 3 stands for "3 or more".
     var changes: Set<Int> = []
-    var durationBuckets: Set<Int> = []
-    var priceBuckets: Set<Int> = []
+    /// The longest to let through, in minutes.
+    var maxDuration: Double?
+    var maxPrice: Double?
+    var isHighSpeedOnly = false
 
-    var isActive: Bool { !changes.isEmpty || !durationBuckets.isEmpty || !priceBuckets.isEmpty }
+    var isActive: Bool { !changes.isEmpty || maxDuration != nil || maxPrice != nil || isHighSpeedOnly }
+}
+
+extension Solution {
+    /// Frecciarossa or Italo all the way: a change onto a slower train doesn't count.
+    var isHighSpeed: Bool {
+        !trackableSegments.isEmpty && trackableSegments.allSatisfy { $0.isItalo || $0.logo == "FR" }
+    }
 }
 
 // MARK: - Facets derived from the current results
 
-/// The filter options actually worth offering for a given set of solutions:
-/// only the change counts that occur, and range buckets sized from the data.
+/// The filter options actually worth offering for a given set of solutions: only the
+/// change counts that occur, and limits between the lowest value and the highest.
 struct SolutionFacets {
     let changeOptions: [Int]
-    let durationBuckets: [SolutionBucket]
-    let priceBuckets: [SolutionBucket]
+    /// In minutes.
+    let durationLimits: [Double]
+    let priceLimits: [Double]
+    /// Some are high-speed and some are not.
+    let hasHighSpeed: Bool
 
-    var isEmpty: Bool { changeOptions.count < 2 && durationBuckets.isEmpty && priceBuckets.isEmpty }
+    var isEmpty: Bool { changeOptions.count < 2 && durationLimits.isEmpty && priceLimits.isEmpty && !hasHighSpeed }
 
     init(solutions: [Solution]) {
         changeOptions = Set(solutions.map { min($0.changeCount, 3) }).sorted()
-        durationBuckets = SolutionFacets.buckets(
-            for: solutions.map { Double($0.durationMinutes) },
-            step: 5
-        )
-        let prices = solutions.compactMap(\.price)
-        priceBuckets = SolutionFacets.buckets(
-            for: prices,
-            step: (prices.max() ?? 0) - (prices.min() ?? 0) >= 20 ? 5 : 1
-        )
+        durationLimits = Self.limits(for: solutions.map { Double($0.durationMinutes) }, steps: [15, 30, 60, 120, 240])
+        priceLimits = Self.limits(for: solutions.compactMap(\.price), steps: [5, 10, 20, 50, 100])
+        hasHighSpeed = Set(solutions.map(\.isHighSpeed)).count == 2
     }
 
-    /// Splits the values into three roughly equal groups, then rounds the two
-    /// boundaries to a friendly step — nudging them until every bucket still
-    /// holds something, so no option is offered that can only ever show zero.
-    static func buckets(for values: [Double], step: Double) -> [SolutionBucket] {
-        let sorted = values.sorted()
-        guard sorted.count >= 3, let low = sorted.first, let high = sorted.last, low < high else { return [] }
-
-        let raw = [sorted[sorted.count / 3], sorted[2 * sorted.count / 3]]
-        var bounds: [Double] = []
-        for candidate in raw {
-            var rounded = (candidate / step).rounded() * step
-            // keep the boundary strictly inside the range so no bucket empties
-            if rounded <= low { rounded = (low / step).rounded(.down) * step + step }
-            if rounded >= high { rounded = (high / step).rounded(.up) * step - step }
-            if rounded > low, rounded < high, !bounds.contains(rounded) { bounds.append(rounded) }
+    /// Round values to stop at, five at most: each lets through more than the one before
+    /// it, and none lets everything through.
+    private static func limits(for values: [Double], steps: [Double]) -> [Double] {
+        guard let low = values.min(), let high = values.max(), let widest = steps.last else { return [] }
+        let step = steps.first { (high - low) / $0 <= 5 } ?? widest
+        var count = 0
+        return stride(from: (low / step).rounded(.up) * step, to: high, by: step).filter { limit in
+            let previous = count
+            count = values.count { $0 <= limit }
+            return count > previous
         }
-        bounds.sort()
-
-        guard let first = bounds.first else { return [] }
-        if bounds.count == 1 {
-            return [
-                SolutionBucket(id: 0, lowerBound: nil, upperBound: first),
-                SolutionBucket(id: 1, lowerBound: first, upperBound: nil),
-            ]
-        }
-        return [
-            SolutionBucket(id: 0, lowerBound: nil, upperBound: first),
-            SolutionBucket(id: 1, lowerBound: first, upperBound: bounds[1]),
-            SolutionBucket(id: 2, lowerBound: bounds[1], upperBound: nil),
-        ]
     }
 }
 
@@ -111,11 +103,10 @@ enum SolutionQuery {
         to solutions: [Solution],
         searchText: String,
         filters: SolutionFilters,
-        facets: SolutionFacets,
         sort: SolutionSort?
     ) -> [Solution] {
         var result = solutions.filter { matches($0, searchText: searchText) }
-        result = result.filter { passes($0, filters: filters, facets: facets) }
+        result = result.filter { passes($0, filters: filters) }
 
         guard let sort else { return result }
         return result.sorted { lhs, rhs in
@@ -126,29 +117,22 @@ enum SolutionQuery {
                     ? lhs.departureTime < rhs.departureTime
                     : lhs.durationMinutes < rhs.durationMinutes
             case .price:
-                // solutions without a fare sink to the bottom either way
-                let left = lhs.price ?? .greatestFiniteMagnitude
-                let right = rhs.price ?? .greatestFiniteMagnitude
+                // solutions without a fare sink to the bottom either way, by time
+                guard let left = lhs.price, let right = rhs.price else {
+                    return lhs.price == nil && rhs.price == nil ? lhs.departureTime < rhs.departureTime : lhs.price != nil
+                }
                 ordered = left == right ? lhs.departureTime < rhs.departureTime : left < right
             }
             return sort.isAscending ? ordered : !ordered
         }
     }
 
-    static func passes(_ solution: Solution, filters: SolutionFilters, facets: SolutionFacets) -> Bool {
-        if !filters.changes.isEmpty, !filters.changes.contains(min(solution.changeCount, 3)) {
-            return false
-        }
-        if !filters.durationBuckets.isEmpty {
-            let minutes = Double(solution.durationMinutes)
-            let hit = facets.durationBuckets.contains { filters.durationBuckets.contains($0.id) && $0.contains(minutes) }
-            if !hit { return false }
-        }
-        if !filters.priceBuckets.isEmpty {
-            guard let price = solution.price else { return false }
-            let hit = facets.priceBuckets.contains { filters.priceBuckets.contains($0.id) && $0.contains(price) }
-            if !hit { return false }
-        }
+    static func passes(_ solution: Solution, filters: SolutionFilters) -> Bool {
+        if !filters.changes.isEmpty, !filters.changes.contains(min(solution.changeCount, 3)) { return false }
+        if filters.isHighSpeedOnly, !solution.isHighSpeed { return false }
+        if let limit = filters.maxDuration, Double(solution.durationMinutes) > limit { return false }
+        // without a fare there is no telling
+        if let limit = filters.maxPrice { return solution.price.map { $0 <= limit } ?? false }
         return true
     }
 
@@ -182,35 +166,16 @@ enum SolutionQuery {
     }
 }
 
-// MARK: - Option labels
+// MARK: - Options
+
+extension Set {
+    /// For a switch that puts a value in or takes it out.
+    subscript(contains value: Element) -> Bool {
+        get { contains(value) }
+        set { if newValue { insert(value) } else { remove(value) } }
+    }
+}
 
 func changeCountLabel(_ option: Int) -> LocalizedStringKey {
     option >= 3 ? "3+ changes" : "\(option) changes"
-}
-
-extension SolutionBucket {
-    var durationLabel: LocalizedStringKey {
-        rangeLabel(
-            lower: lowerBound.map { journeyDuration(minutes: Int($0)) },
-            upper: upperBound.map { journeyDuration(minutes: Int($0)) }
-        )
-    }
-
-    func priceLabel(currency: String) -> LocalizedStringKey {
-        let money: (Double) -> String = { "\(currency) \($0.formatted(.number.precision(.fractionLength(0))))" }
-        return rangeLabel(lower: lowerBound.map(money), upper: upperBound.map(money))
-    }
-}
-
-private func rangeLabel(lower: String?, upper: String?) -> LocalizedStringKey {
-    switch (lower, upper) {
-    case let (nil, upper?):
-        return "Up to \(upper)"
-    case let (lower?, upper?):
-        return "\(lower) to \(upper)"
-    case let (lower?, nil):
-        return "Over \(lower)"
-    default:
-        return ""
-    }
 }

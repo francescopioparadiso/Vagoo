@@ -1,16 +1,16 @@
 import SwiftUI
-import SwiftData
+import CoreData
 
 /// Handles an incoming `rail://` journey: imports it, then tells the caller
 /// which section it landed in so the list can be brought into view.
 struct SharedTrainImport: ViewModifier {
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.managedObjectContext) private var viewContext
     let onImported: (MainTab) -> Void
 
     func body(content: Content) -> some View {
         content.onOpenURL { url in
             guard let payload = TrainSharing.payload(from: url),
-                  let train = TrainSharing.importPayload(payload, into: modelContext)
+                  let train = TrainSharing.importPayload(payload, into: viewContext)
             else { return }
 
             HapticFeedback.confirm()

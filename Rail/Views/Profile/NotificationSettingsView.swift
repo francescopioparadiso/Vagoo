@@ -1,14 +1,14 @@
 import SwiftUI
-import SwiftData
+import CoreData
 
 struct NotificationSettingsView: View {
     // MARK: - Properties
 
     @Bindable var profile: UserProfile
-    @Environment(\.modelContext) private var modelContext
-    @Query private var trains: [Train]
-    @Query private var stops: [Stop]
-    @Query private var passes: [Pass]
+    @Environment(\.managedObjectContext) private var viewContext
+    @Stored private var trains: [Train]
+    @Stored private var stops: [Stop]
+    @Stored private var passes: [Pass]
 
     @State private var showPermissionAlert: Bool = false
 
@@ -16,6 +16,8 @@ struct NotificationSettingsView: View {
 
     var body: some View {
         Form {
+            AccessSection(permission: .notifications)
+
             Section {
                 Toggle("Allow notifications", isOn: notificationBinding(\.isEnabled).animation())
                     .onChange(of: profile.resolvedNotificationSettings.isEnabled) { _, newValue in
@@ -78,6 +80,10 @@ struct NotificationSettingsView: View {
         .scrollEdgeEffectStyle(.soft, for: .all)
         .navigationTitle("Notifications")
         .fontDesign(appFontDesign)
+        // allowed from here: the alerts are wanted, as in the onboarding
+        .onChange(of: Permissions.shared.access[.notifications]) { old, new in
+            if old == .notAsked, new == .allowed { notificationBinding(\.isEnabled).animation().wrappedValue = true }
+        }
         .alert("Notification Access Required", isPresented: $showPermissionAlert) {
             Button("Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -114,7 +120,7 @@ struct NotificationSettingsView: View {
                 var settings = profile.resolvedNotificationSettings
                 settings[keyPath: keyPath] = newValue
                 profile.notificationSettings = settings
-                try? modelContext.save()
+                try? viewContext.save()
             }
         )
     }
@@ -122,7 +128,7 @@ struct NotificationSettingsView: View {
     private func enableAlerts() {
         Task {
             if await NotificationManager.shared.authorizationStatus() == .notDetermined {
-                _ = await NotificationManager.shared.requestAccess()
+                await Permissions.shared.ask(for: .notifications)
             }
 
             guard await NotificationManager.shared.isAuthorized() else {
@@ -131,7 +137,7 @@ struct NotificationSettingsView: View {
             }
 
             await NotificationManager.shared.syncAlerts(
-                trains: trains,
+                trains: trains.filter { !$0.isJoined },
                 stops: stops,
                 passes: passes,
                 settings: profile.resolvedNotificationSettings
@@ -143,7 +149,7 @@ struct NotificationSettingsView: View {
         guard profile.resolvedNotificationSettings.isEnabled else { return }
         Task {
             await NotificationManager.shared.syncAlerts(
-                trains: trains,
+                trains: trains.filter { !$0.isJoined },
                 stops: stops,
                 passes: passes,
                 settings: profile.resolvedNotificationSettings

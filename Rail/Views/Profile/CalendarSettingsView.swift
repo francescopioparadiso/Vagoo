@@ -1,24 +1,28 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import EventKit
 
 struct CalendarSettingsView: View {
     // MARK: - Properties
 
     @Bindable var profile: UserProfile
-    @Environment(\.modelContext) private var modelContext
-    @Query private var trains: [Train]
-    @Query private var stops: [Stop]
-    @Query private var seats: [Seat]
+    @Environment(\.managedObjectContext) private var viewContext
+    @Stored private var trains: [Train]
+    @Stored private var stops: [Stop]
+    @Stored private var seats: [Seat]
 
     @State private var availableCalendars: [EKCalendar] = []
-    @State private var isAuthorized: Bool = CalendarManager.shared.isAuthorized
-    @State private var showPermissionAlert: Bool = false
+
+    // MARK: - Computed
+
+    private var isAuthorized: Bool { Permissions.shared.access[.calendar] == .allowed }
 
     // MARK: - Body
 
     var body: some View {
         Form {
+            AccessSection(permission: .calendar)
+
             Section {
                 Toggle("Add to calendar automatically", isOn: calendarBinding(\.autoSyncToCalendar).animation())
                     .onChange(of: profile.calendarSettings.autoSyncToCalendar) { _, newValue in
@@ -73,35 +77,8 @@ struct CalendarSettingsView: View {
         .scrollEdgeEffectStyle(.soft, for: .all)
         .navigationTitle("Calendar")
         .fontDesign(appFontDesign)
-        .onAppear {
-            Task {
-                if isAuthorized {
-                    availableCalendars = await CalendarManager.shared.getCalendars()
-                } else {
-                    let granted = await CalendarManager.shared.requestAccess()
-                    await MainActor.run {
-                        withAnimation {
-                            isAuthorized = granted
-                        }
-                        if !granted {
-                            showPermissionAlert = true
-                        }
-                    }
-                    if granted {
-                        availableCalendars = await CalendarManager.shared.getCalendars()
-                    }
-                }
-            }
-        }
-        .alert("Calendar Access Required", isPresented: $showPermissionAlert) {
-            Button("Settings") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
-                }
-            }
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text("Rail needs access to your calendar to add train journeys as events. Please enable it in Settings.")
+        .task(id: isAuthorized) {
+            if isAuthorized { availableCalendars = await CalendarManager.shared.getCalendars() }
         }
     }
 
@@ -129,7 +106,7 @@ struct CalendarSettingsView: View {
                 var settings = profile.calendarSettings
                 settings[keyPath: keyPath] = newValue
                 profile.calendarSettings = settings
-                try? modelContext.save()
+                try? viewContext.save()
             }
         )
     }
@@ -138,7 +115,7 @@ struct CalendarSettingsView: View {
         guard isAuthorized && profile.calendarSettings.autoSyncToCalendar else { return }
         let settings = profile.calendarSettings
         Task {
-            for train in trains {
+            for train in trains where !train.isJoined {
                 let trainStops = stops.filter { $0.id == train.id }
                 let trainSeats = seats.filter { $0.trainID == train.id }
                 await CalendarManager.shared.syncTrainEvent(

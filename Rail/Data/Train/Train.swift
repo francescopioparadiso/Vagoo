@@ -1,27 +1,27 @@
-import SwiftData
-import Foundation
+import CoreData
 
-@Model
-final class Train {
-    var id: UUID = UUID()
+nonisolated final class Train: StoredObject {
+    var logo: String { get { read("logo") ?? "" } set { write("logo", newValue) } }
+    var number: String { get { read("number") ?? "" } set { write("number", newValue) } }
+    var identifier: String { get { read("identifier") ?? "" } set { write("identifier", newValue) } }
+    var provider: String { get { read("provider") ?? "" } set { write("provider", newValue) } }
 
-    var logo: String = ""
-    var number: String = ""
-    var identifier: String = ""
-    var provider: String = ""
+    var last_update_time: Date { get { read("last_update_time") ?? .distantPast } set { write("last_update_time", newValue) } }
+    var delay: Int { get { read("delay") ?? 0 } set { write("delay", newValue) } }
+    var direction: String { get { read("direction") ?? "" } set { write("direction", newValue) } }
 
-    var last_update_time: Date = Date()
-    var delay: Int = 0
-    var direction: String = ""
-
-    var issue: String = ""
-    var calendarEventIdentifier: String? = nil
-    var sourceEmailTicketID: UUID? = nil
+    var issue: String { get { read("issue") ?? "" } set { write("issue", newValue) } }
+    var calendarEventIdentifier: String? { get { read("calendarEventIdentifier") } set { write("calendarEventIdentifier", newValue) } }
+    var sourceEmailTicketID: UUID? { get { read("sourceEmailTicketID") } set { write("sourceEmailTicketID", newValue) } }
     /// Shared by the trains saved together from one search result, so the list can
     /// fold them back into the journey they were picked as. Nil for a train on its own.
-    var journeyID: UUID? = nil
+    var journeyID: UUID? { get { read("journeyID") } set { write("journeyID", newValue) } }
 
-    init(id: UUID, logo: String, number: String, identifier: String, provider: String, last_update_time: Date, delay: Int, direction: String, issue: String, calendarEventIdentifier: String? = nil, sourceEmailTicketID: UUID? = nil, journeyID: UUID? = nil) {
+    /// Set on a train of someone else while it is being added, until it is in its own file.
+    var isJoining = false
+
+    convenience init(id: UUID, logo: String, number: String, identifier: String, provider: String, last_update_time: Date, delay: Int, direction: String, issue: String, calendarEventIdentifier: String? = nil, sourceEmailTicketID: UUID? = nil, journeyID: UUID? = nil) {
+        self.init(entity: Self.entity(), insertInto: nil)
         self.id = id
         self.logo = logo
         self.number = number
@@ -37,7 +37,7 @@ final class Train {
     }
 }
 
-struct StopSummary {
+nonisolated struct StopSummary {
     // MARK: - Properties
 
     let first: Stop

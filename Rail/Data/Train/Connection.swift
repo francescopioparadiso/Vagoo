@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum ConnectionStatus {
+nonisolated enum ConnectionStatus {
     case highRisk
     case tight
     case relaxed

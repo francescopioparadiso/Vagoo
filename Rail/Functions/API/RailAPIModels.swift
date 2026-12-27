@@ -3,7 +3,7 @@ import UIKit
 
 // a station name paired with its lefrecce location id (e.g. "830001700"),
 // used as departureLocationId / arrivalLocationId when fetching solutions.
-struct StationSuggestion: Hashable {
+struct StationSuggestion: Codable, Hashable {
     let name: String
     let code: String
 }

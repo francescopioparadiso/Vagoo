@@ -40,11 +40,11 @@ class TrenitaliaAPI {
         }
     }
     
-    func stationAutocomplete(name: String) async -> [StationSuggestion] {
+    func stationAutocomplete(name: String, limit: Int = 6) async -> [StationSuggestion] {
         // use the lefrecce locations endpoint so the returned id can be reused as
         // departureLocationId / arrivalLocationId when fetching solutions.
         guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let url = URL(string: "https://www.lefrecce.it/Channels.Website.BFF.WEB/website/locations/search?name=\(encoded)&limit=6") else { return [] }
+              let url = URL(string: "https://www.lefrecce.it/Channels.Website.BFF.WEB/website/locations/search?name=\(encoded)&limit=\(limit)") else { return [] }
 
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
@@ -66,10 +66,11 @@ class TrenitaliaAPI {
     // from the JSON without the per-train viaggiatreno lookups (those are done
     // only when a solution is actually saved). Fetches the whole day in parallel
     // 3-hour windows (from midnight) so the list isn't capped at a single request.
-    func trainSolutions(departureLocationId: String, arrivalLocationId: String, departureTime: Date) async -> [Solution] {
+    // Wider windows ask less of lefrecce, which turns away whoever asks too much at once.
+    func trainSolutions(departureLocationId: String, arrivalLocationId: String, departureTime: Date, windowHours: Int = 3) async -> [Solution] {
         guard let depId = Int(departureLocationId), let arrId = Int(arrivalLocationId) else { return [] }
 
-        // build 3-hour windows covering the whole day (midnight → midnight)
+        // build windows covering the whole day (midnight → midnight)
         let calendar = Calendar.current
         let startOfDay = calendar.startOfDay(for: departureTime)
         let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) ?? departureTime
@@ -78,7 +79,7 @@ class TrenitaliaAPI {
         var t = startOfDay
         while t < endOfDay {
             windows.append(t)
-            t = calendar.date(byAdding: .hour, value: 3, to: t) ?? endOfDay
+            t = calendar.date(byAdding: .hour, value: windowHours, to: t) ?? endOfDay
         }
         if windows.isEmpty { windows = [departureTime] }
 
@@ -313,7 +314,7 @@ class TrenitaliaAPI {
                                             let identifiersFetched = await self.trainList(number: trainNumber, code: stationCode)
                                             guard identifiersFetched.count > 1 else { return currentTimestamp }
                                             
-                                            let train = await self.info(identifier: identifiersFetched.first!, shouldFetchWeather: false)
+                                            let train = await self.info(identifier: identifiersFetched.first!)
                                             let stops = train?["stops"] as? [[String: Any]] ?? []
                                             
                                             guard let firstStop_depTimeId = stops.first?["dep_time_id"] as? Date else { return currentTimestamp }
@@ -368,7 +369,7 @@ class TrenitaliaAPI {
         return Set(allTrains).sorted()
     }
 
-    func info(identifier: String, shouldFetchWeather: Bool) async -> [String: Any]? {
+    func info(identifier: String) async -> [String: Any]? {
         let urlString = "https://www.viaggiatreno.it/infomobilita/resteasy/viaggiatreno/andamentoTreno/\(identifier)"
         guard let url = URL(string: urlString) else { return nil }
 
@@ -406,13 +407,6 @@ class TrenitaliaAPI {
                 var arrTimeEff = each["arrivoReale"] as? Int ?? 0 == 0 ? arrTimeId : Date(timeIntervalSince1970: TimeInterval(each["arrivoReale"] as? Int ?? 0)/1000)
                 let refTime = i == 0 ? depTimeId : arrTimeId
 
-                let weather: String = await {
-                    guard shouldFetchWeather else { return "" }
-                    
-                    guard let weatherData = try? await getWeather(lat: getLatitude(for: name), lon: getLongitude(for: name), date: refTime) else { return "" }
-                    return weatherData
-                }()
-                print("\(logo) \(number) - Fetched weather for \(name) at \(refTime): \(weather)")
 
                 if i == 0 {
                     if Date() < depTimeId {
@@ -462,7 +456,6 @@ class TrenitaliaAPI {
                 stops.append([
                     "name": name,
                     "platform": platform,
-                    "weather": weather,
                     "status": status,
                     "is_completed": isCompleted,
                     "is_in_station": isInStation,

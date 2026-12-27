@@ -1,23 +1,19 @@
-import SwiftData
-import Foundation
+import CoreData
 
-@Model
-final class Pass {
-    var id: UUID = UUID()
+nonisolated final class Pass: StoredObject {
+    var name: String { get { read("name") ?? "" } set { write("name", newValue) } }
+    var start_date: Date { get { read("start_date") ?? .distantPast } set { write("start_date", newValue) } }
+    var expiry_date: Date { get { read("expiry_date") ?? .distantPast } set { write("expiry_date", newValue) } }
     
-    var name: String = ""
-    var start_date: Date = Date()
-    var expiry_date: Date = Date()
+    var is_principal: Bool { get { read("is_principal") ?? false } set { write("is_principal", newValue) } }
+    var price: String { get { read("price") ?? "" } set { write("price", newValue) } }
     
-    var is_principal: Bool = false
-    var price: String = ""
-    
-    @Attribute(.externalStorage) var image: Data?
+    var image: Data? { get { read("image") } set { write("image", newValue) } }
     /// The original ticket PDF from the confirmation email, kept for expense
     /// and tax paperwork. External storage so it syncs without bloating the record.
-    @Attribute(.externalStorage) var pdf: Data?
+    var pdf: Data? { get { read("pdf") } set { write("pdf", newValue) } }
     
-    init(
+    convenience init(
         id: UUID,
         name: String,
         start_date: Date = Date(),
@@ -27,6 +23,7 @@ final class Pass {
         image: Data? = nil,
         pdf: Data? = nil
     ) {
+        self.init(entity: Self.entity(), insertInto: nil)
         self.id = id
         self.name = name
         self.start_date = start_date

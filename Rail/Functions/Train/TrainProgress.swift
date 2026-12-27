@@ -83,14 +83,14 @@ enum TrainProgress {
 
     /// When the train is due at this stop. Origins often carry no arrival, so the
     /// departure stands in for them.
-    private static func arrivalMoment(of stop: Stop) -> Date? {
+    static func arrivalMoment(of stop: Stop) -> Date? {
         usable(stop.arr_time_eff) ?? usable(stop.arr_time_id)
             ?? usable(stop.dep_time_eff) ?? usable(stop.dep_time_id)
     }
 
     /// When the train is due to leave. A terminus has no departure, so nothing is
     /// inferred there and the stop simply stays complete.
-    private static func departureMoment(of stop: Stop) -> Date? {
+    static func departureMoment(of stop: Stop) -> Date? {
         usable(stop.dep_time_eff) ?? usable(stop.dep_time_id)
     }
 

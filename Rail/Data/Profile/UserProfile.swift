@@ -1,19 +1,40 @@
-import Foundation
-import SwiftData
 import CoreData
 
-@Model
-final class UserProfile {
+nonisolated final class UserProfile: StoredObject {
     // MARK: - Properties
 
-    var id: UUID = UUID()
-    var name: String = ""
-    @Attribute(.externalStorage) var photo: Data?
-    var calendarSettings: CalendarSettings = CalendarSettings()
-    var notificationSettings: NotificationSettings?
-    var emails: [Emails] = []
+    var name: String { get { read("name") ?? "" } set { write("name", newValue) } }
+    var photo: Data? { get { read("photo") } set { write("photo", newValue) } }
 
-    init(
+    var calendarSettings: CalendarSettings {
+        get { read("calendarSettings").map(CalendarSettings.init(stored:)) ?? CalendarSettings() }
+        set { write("calendarSettings", newValue.stored as NSDictionary) }
+    }
+
+    var notificationSettings: NotificationSettings? {
+        get { read("notificationSettings").map(NotificationSettings.init(stored:)) }
+        set { write("notificationSettings", newValue?.stored as NSDictionary?) }
+    }
+
+    /// The linked accounts with their tickets and passes, stored as one JSON text.
+    /// Decoded once per change: it is read over and over while a list is drawn.
+    var emails: [Emails] {
+        get {
+            let data: Data = read("emails") ?? Data()
+            if let decodedEmails, decodedEmails.data == data { return decodedEmails.emails }
+            guard let emails = try? JSONDecoder().decode([Emails].self, from: data) else { return [] }
+            decodedEmails = (data, emails)
+            return emails
+        }
+        set {
+            guard let data = try? JSONEncoder().encode(newValue) else { return }
+            write("emails", data)
+        }
+    }
+
+    private var decodedEmails: (data: Data, emails: [Emails])?
+
+    convenience init(
         id: UUID = UUID(),
         name: String = "",
         photo: Data? = nil,
@@ -21,6 +42,7 @@ final class UserProfile {
         notificationSettings: NotificationSettings? = nil,
         emails: [Emails] = []
     ) {
+        self.init(entity: Self.entity(), insertInto: nil)
         self.id = id
         self.name = name
         self.photo = photo
@@ -46,10 +68,10 @@ final class UserProfile {
 
     /// Waits briefly for CloudKit import, merges duplicate profiles, then creates one only if still missing.
     @MainActor
-    static func maintainSyncedProfile(in context: ModelContext) async {
+    static func maintainSyncedProfile(in context: NSManagedObjectContext) async {
         reconcile(in: context, createIfNeeded: false)
 
-        let existing = (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []
+        let existing = (try? context.all(UserProfile.self)) ?? []
         if existing.contains(where: { completenessScore(of: $0) > 0 }) {
             return
         }
@@ -68,7 +90,7 @@ final class UserProfile {
             group.addTask { @MainActor in
                 for await _ in remoteChanges {
                     reconcile(in: context, createIfNeeded: false)
-                    let profiles = (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []
+                    let profiles = (try? context.all(UserProfile.self)) ?? []
                     if profiles.contains(where: { completenessScore(of: $0) > 0 }) {
                         importWait.cancel()
                         break
@@ -84,10 +106,10 @@ final class UserProfile {
 
     @MainActor
     @discardableResult
-    static func reconcile(in context: ModelContext, createIfNeeded: Bool) -> UserProfile? {
+    static func reconcile(in context: NSManagedObjectContext, createIfNeeded: Bool) -> UserProfile? {
         let profiles: [UserProfile]
         do {
-            profiles = try context.fetch(FetchDescriptor<UserProfile>())
+            profiles = try context.all(UserProfile.self)
         } catch {
             return nil
         }
@@ -101,7 +123,7 @@ final class UserProfile {
         }
 
         guard let winner = primary(from: profiles) else { return nil }
-        let losers = profiles.filter { $0.persistentModelID != winner.persistentModelID }
+        let losers = profiles.filter { $0 != winner }
         guard !losers.isEmpty else { return winner }
 
         for loser in losers {
@@ -110,6 +132,16 @@ final class UserProfile {
         }
         try? context.save()
         return winner
+    }
+
+    /// Whether a mailbox is linked and can be read.
+    var hasMailbox: Bool { emails.contains(where: \.hasConfiguredCredentials) }
+
+    /// Remembers that a ticket or a pass of this account is in the app.
+    func markAdded(_ key: String, accountID: UUID) {
+        guard let index = emails.firstIndex(where: { $0.id == accountID }) else { return }
+        emails[index].addedKeys.insert(key)
+        try? managedObjectContext?.save()
     }
 
     private static func completenessScore(of profile: UserProfile) -> Int {
@@ -244,6 +276,7 @@ final class UserProfile {
         var failedPasses = Set(result.pendingFailedPassUIDs ?? [])
         failedPasses.formUnion(incoming.pendingFailedPassUIDs ?? [])
         result.pendingFailedPassUIDs = failedPasses.isEmpty ? nil : Array(failedPasses).sorted()
+        result.addedKeys.formUnion(incoming.addedKeys)
         return result
     }
 }

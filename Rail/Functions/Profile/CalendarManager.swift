@@ -1,6 +1,6 @@
 import Foundation
 import EventKit
-import SwiftData
+import CoreData
 
 class CalendarManager {
     // MARK: - Properties

@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 
 /// App Store screenshots, taken by `scripts/screenshots.sh`.
 ///
@@ -7,9 +7,11 @@ import SwiftData
 /// `PreviewMockData` instead of the user's store, touches no network for the
 /// journeys, and opens straight on screen N:
 ///
-///   1 Today   2 a journey   3 From Email   4 Choose Train
+///   1 Today   2 a journey   3 Today reading the mailboxes   4 Choose Train
 ///   5 Station board   6 Passes   7 Profile
 ///   8 a busy day with a journey open, for the iPhone Duo opened out
+///   9 Today with a train per situation (under way, arrived, not departed, cancelled),
+///     to try the details by hand: not one of the App Store screenshots
 ///
 /// Release builds never read the argument, so `scene` is always nil there.
 enum ScreenshotMode {
@@ -35,8 +37,8 @@ struct ScreenshotRoot: View {
     private let solutions = PreviewMockData.chooseTrainSolutions()
 
     var body: some View {
-        ContentView(usesMockMailbox: true, previewNow: PreviewMockData.moment)
-            .sheet(isPresented: .constant((3...7).contains(scene))) { sheet }
+        ContentView(previewNow: scene == 9 ? nil : PreviewMockData.moment)
+            .sheet(isPresented: .constant((4...7).contains(scene))) { sheet }
             .task {
                 // the journey is pushed the way a tapped link pushes it
                 guard scene == 2 || scene == 8 else { return }
@@ -48,8 +50,6 @@ struct ScreenshotRoot: View {
     @ViewBuilder
     private var sheet: some View {
         switch scene {
-        case 3:
-            EmailTrainImportView(autoScanOnAppear: false, previewTicketsAreReady: true)
         case 4:
             AddTrainView(
                 previewView: .chooseTrain,

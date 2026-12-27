@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 
 /// The typeface the whole app is set in. Applied once at the root, so every view
 /// inherits it; pass it to `.fontDesign(_:)` wherever a view needs to set it again,
@@ -11,28 +11,33 @@ let appFontDesign: Font.Design = .rounded
 
 @main
 struct RailApp: App {
-    var sharedModelContainer: ModelContainer = {
+    @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
+
+    let container: NSPersistentContainer = {
         // a screenshot run never opens the user's store
+        if ScreenshotMode.scene == 9 { return PreviewMockData.makeStatusContainer() }
         if ScreenshotMode.isActive { return PreviewMockData.makeContainer(showcase: ScreenshotMode.scene == 8) }
         do {
-            return try SharedSwiftData.makeAppContainer()
+            return try AppStore.makeContainer()
         } catch {
-            fatalError("Could not create ModelContainer: \(error)")
+            fatalError("Could not create NSPersistentContainer: \(error)")
         }
     }()
 
     init() {
+        Onboarding.prepare()
         StationLookup.warmUp()
         NotificationManager.shared.registerDelegate()
         TrainActivityManager.shared.observeEnablement()
         CloudSyncMonitor.shared.start()
+        JourneySharing.shared.start(in: container.viewContext)
     }
 
     var body: some Scene {
         WindowGroup {
             mainScene
         }
-        .modelContainer(sharedModelContainer)
+        .environment(\.managedObjectContext, container.viewContext)
     }
 
     @ViewBuilder
@@ -41,18 +46,13 @@ struct RailApp: App {
             ScreenshotRoot(scene: scene)
                 .fontDesign(appFontDesign)
         } else {
-            ContentView()
+            RootView()
                 .fontDesign(appFontDesign)
                 #if DEBUG
-                // `-rail-test-activity` puts a made-up journey on screen the moment
-                // the app launches, so a simulator run can be looked at without
-                // anyone having to tap a button.
+                // `-rail-test-activity` puts a made-up journey on the Lock Screen
                 .task {
                     guard TrainActivityDebug.isLaunchTestRequested else { return }
-                    // Clear the last run's, so repeated launches do not pile up and
-                    // tip the island into its multiple-activity presentation.
-                    await TrainActivityDebug.endAll()
-                    await TrainActivityDebug.startTestActivityNow()
+                    await TrainActivityDebug.startTestActivity()
                 }
                 #endif
         }

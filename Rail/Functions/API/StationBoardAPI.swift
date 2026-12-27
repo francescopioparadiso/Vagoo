@@ -12,7 +12,7 @@ enum StationBoardKind: String, CaseIterable, Identifiable {
 
     /// A key rather than a resolved string: `String(localized:)` reads the bundle's
     /// language, so a view asking for Italian would still have been handed English.
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
         case .departures: "Departures"
         case .arrivals: "Arrivals"

@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import PhotosUI
 import WidgetKit
 
@@ -8,7 +8,7 @@ struct PassFormSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var previewedDocument: PassDocumentPreview?
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.managedObjectContext) private var viewContext
 
     let passToEdit: Pass?
     let onSave: () -> Void
@@ -144,6 +144,8 @@ struct PassFormSheet: View {
                         }
                     }
                     .listRowSeparator(.hidden)
+                    // the same on every side, not wider left and right as by default
+                    .listRowInsets(EdgeInsets(top: QRCodeCard.padding, leading: QRCodeCard.padding, bottom: QRCodeCard.padding, trailing: QRCodeCard.padding))
                 } header: {
                     Text("QR Code")
                 } footer: {
@@ -252,19 +254,7 @@ struct PassFormSheet: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 160)
             } else if let previewImage {
-                Image(uiImage: previewImage)
-                    .resizable()
-                    .interpolation(.none)
-                    .scaledToFit()
-                    .frame(maxWidth: 200)
-                    // One padding, applied after the image is sized, so the white
-                    // margin is the same on every side rather than whatever stacked
-                    // frames left over.
-                    .padding(16)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.white)
-                    // follows the list row's own curve inset by the padding above
-                    .clipShape(ConcentricRectangle(corners: .concentric(minimum: .fixed(20)), isUniform: true))
+                QRCodeCard(image: previewImage)
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: "photo.on.rectangle.angled")
@@ -304,10 +294,10 @@ struct PassFormSheet: View {
                 price: price,
                 image: qrImageData
             )
-            modelContext.insert(newPass)
+            viewContext.insert(newPass)
         }
 
-        try? modelContext.save()
+        try? viewContext.save()
         WidgetCenter.shared.reloadAllTimelines()
         onSave()
         if passToEdit == nil {

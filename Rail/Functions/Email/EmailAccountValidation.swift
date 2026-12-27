@@ -26,3 +26,14 @@ func validatedEmailAccounts(from profile: UserProfile) async -> [Emails] {
         return validated.sorted { $0.offset < $1.offset }.map(\.account)
     }
 }
+
+/// Runs `body` on every mailbox that can be read, all at once.
+@MainActor
+func forEachMailbox(of profile: UserProfile, _ body: @escaping @MainActor (UUID) async -> Void) async {
+    let accounts = await validatedEmailAccounts(from: profile)
+    await withTaskGroup(of: Void.self) { group in
+        for account in accounts {
+            group.addTask { await body(account.id) }
+        }
+    }
+}

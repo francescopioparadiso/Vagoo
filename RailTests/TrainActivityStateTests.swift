@@ -225,7 +225,7 @@ struct TrainActivityStateTests {
         let boarding = now.addingTimeInterval(3 * 3600)
         let end = boarding.addingTimeInterval(2 * 3600)
 
-        let start = try #require(TrainActivitySchedule.start(boarding: boarding, journeyEnd: end, now: now))
+        let start = try #require(TrainActivitySchedule.start(boarding: boarding, now: now))
         #expect(start == boarding.addingTimeInterval(-3600))
         #expect(TrainActivitySchedule.shouldStartImmediately(boarding: boarding, now: now) == false)
     }
@@ -236,18 +236,13 @@ struct TrainActivityStateTests {
         #expect(TrainActivitySchedule.shouldStartImmediately(boarding: boarding, now: now))
     }
 
-    @Test("A long run starts later so it is still alive on arrival")
-    func clampsForTheEightHourWall() throws {
-        // Boarding in two hours, arriving eleven hours from now. Starting an hour
-        // before boarding would spend the whole allowance long before the end.
+    @Test("A long run still starts an hour before boarding")
+    func longRunStartsAnHourBefore() throws {
+        // Boarding in two hours, arriving eleven hours from now: the start does not wait.
         let boarding = now.addingTimeInterval(2 * 3600)
-        let end = now.addingTimeInterval(11 * 3600)
 
-        let start = try #require(TrainActivitySchedule.start(boarding: boarding, journeyEnd: end, now: now))
-        #expect(start == end.addingTimeInterval(-TrainActivitySchedule.safeSpan))
-        // Still alive when we get off, with an hour of the cap to spare.
-        #expect(end.timeIntervalSince(start) <= TrainActivitySchedule.systemCap)
-        #expect(start > boarding.addingTimeInterval(-3600))
+        let start = try #require(TrainActivitySchedule.start(boarding: boarding, now: now))
+        #expect(start == boarding.addingTimeInterval(-3600))
     }
 
     @Test("A start is never asked for in the past")
@@ -255,14 +250,14 @@ struct TrainActivityStateTests {
         let boarding = now.addingTimeInterval(10 * 60)
         let end = boarding.addingTimeInterval(3600)
 
-        let start = try #require(TrainActivitySchedule.start(boarding: boarding, journeyEnd: end, now: now))
+        let start = try #require(TrainActivitySchedule.start(boarding: boarding, now: now))
         #expect(start >= now)
     }
 
     @Test("Boarding already past leaves nothing to schedule")
     func noStartOnceBoardingHasPassed() {
         let boarding = now.addingTimeInterval(-5 * 60)
-        #expect(TrainActivitySchedule.start(boarding: boarding, journeyEnd: now.addingTimeInterval(3600), now: now) == nil)
+        #expect(TrainActivitySchedule.start(boarding: boarding, now: now) == nil)
     }
 
     // MARK: - Restarting

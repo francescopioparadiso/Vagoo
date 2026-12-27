@@ -1,25 +1,16 @@
 import Foundation
-import SwiftData
+import CoreData
 
-/// Encodes a saved journey into a `rail://` link and back.
+/// Packs a journey into a `rail://` link and back.
 ///
-/// The link is self-contained: everything needed to rebuild the journey travels
-/// inside it, so importing one works offline and keeps working for trains the
-/// live API has long stopped serving.
+/// It is what an invited person's app receives of a train (see `JourneySharing`), and
+/// what earlier versions sent as a link, which still opens. Everything needed to rebuild
+/// the journey travels inside it: a packed binary blob, with no field names, varints
+/// instead of fixed-width numbers, stop times as minute deltas from the first stop, and
+/// a lookup table for the logo and provider strings, then deflated and base64url'd.
 ///
-/// That makes length the thing to fight for. The payload is a packed binary
-/// blob — no field names, varints instead of fixed-width numbers, stop times as
-/// minute deltas from the first stop, and a lookup table for the handful of
-/// logo and provider strings that ever occur — then deflated and base64url'd.
-/// A six-stop journey with one passenger lands around 210 characters, against
-/// roughly 330 for the JSON encoding this replaces.
-///
-/// Passenger codes travel as their text plus which symbology they were drawn
-/// in, and the image is redrawn on the other side — a few dozen characters
-/// instead of the several kilobytes the PNG would cost. When a code cannot be
-/// read back at all (a photographed ticket, a damaged code) a shrunken copy of
-/// the image itself is carried instead, so the passenger still arrives with
-/// something scannable.
+/// Only those older links carry passengers. Their codes travel as text plus which
+/// symbology they were drawn in, or as a shrunken picture when they could not be read.
 enum TrainSharing {
     static let scheme = "rail"
     /// Short on purpose: every character here is a character of link.
@@ -99,7 +90,7 @@ enum TrainSharing {
 
     // MARK: Encoding
 
-    static func payload(train: Train, stops: [Stop], seats: [Seat]) -> Payload {
+    static func payload(train: Train, stops: [Stop]) -> Payload {
         Payload(
             logo: train.logo,
             number: train.number,
@@ -109,25 +100,8 @@ enum TrainSharing {
             stops: stops
                 .sorted { $0.ref_time < $1.ref_time }
                 .map { Payload.Stop(name: $0.name, platform: $0.platform, time: $0.ref_time, selected: $0.is_selected) },
-            seats: seats.map { seat in
-                let decoded = seat.image.flatMap { QRCodePayload.read(from: $0) }
-                return Payload.Seat(
-                    name: seat.name,
-                    carriage: seat.carriage,
-                    number: seat.number,
-                    qr: decoded?.text,
-                    symbology: decoded?.symbology ?? .qr,
-                    // Unreadable code: send the picture rather than nothing at all.
-                    image: decoded == nil
-                        ? seat.image.flatMap { QRCodePayload.compressedForSharing($0) }
-                        : nil
-                )
-            }
+            seats: []
         )
-    }
-
-    static func url(train: Train, stops: [Stop], seats: [Seat]) -> URL? {
-        url(for: payload(train: train, stops: stops, seats: seats))
     }
 
     static func url(for payload: Payload) -> URL? {
@@ -176,21 +150,31 @@ enum TrainSharing {
     /// Inserts a shared journey, or returns the existing one when it's already saved.
     @discardableResult
     @MainActor
-    static func importPayload(_ payload: Payload, into context: ModelContext) -> Train? {
+    static func importPayload(_ payload: Payload, into context: NSManagedObjectContext) -> Train? {
         guard !payload.stops.isEmpty else { return nil }
 
         let identifier = payload.identifier
-        let existing = (try? context.fetch(FetchDescriptor<Train>()))?
-            .first { $0.identifier == identifier && !identifier.isEmpty }
+        let existing = (try? context.all(Train.self))?
+            .first { $0.identifier == identifier && !identifier.isEmpty && !$0.isJoined }
         if let existing { return existing }
 
-        let trainID = UUID()
+        let train = insert(payload, into: context)
+        try? context.save()
+        reloadWidgetTimelines()
+        return train
+    }
+
+    /// `isJoining` when it is someone else's train this person was invited to follow.
+    @discardableResult
+    @MainActor
+    static func insert(_ payload: Payload, id trainID: UUID = UUID(), isJoining: Bool = false, into context: NSManagedObjectContext) -> Train {
         let train = Train(
             id: trainID, logo: payload.logo, number: payload.number,
             identifier: payload.identifier, provider: payload.provider,
             last_update_time: .distantPast, delay: 0,
             direction: payload.direction, issue: ""
         )
+        train.isJoining = isJoining
         context.insert(train)
 
         for stop in payload.stops {
@@ -218,8 +202,6 @@ enum TrainSharing {
             ))
         }
 
-        try? context.save()
-        reloadWidgetTimelines()
         return train
     }
 

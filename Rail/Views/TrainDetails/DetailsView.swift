@@ -1,9 +1,8 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import PhotosUI
 import Vision
 import CoreImage.CIFilterBuiltins
-import WidgetKit
 import StoreKit
 
 extension String: @retroactive Identifiable {
@@ -24,12 +23,13 @@ struct DetailsView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.requestReview) var requestReview
     @Environment(\.hasBezelStrip) private var hasBezelStrip
-    @Environment(\.modelContext) private var modelContext
-    @Query private var profiles: [UserProfile]
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.managedObjectContext) private var viewContext
+    @Stored private var profiles: [UserProfile]
 
     let train: Train
-    @Query private var stops: [Stop]
-    @Query private var seats: [Seat]
+    @Stored private var stops: [Stop]
+    @Stored private var seats: [Seat]
     @Binding var showTicketInitially: Bool
     @Binding var ticketSeatID: UUID?
     /// Set by a tap on the Live Activity, and only there — see
@@ -48,11 +48,22 @@ struct DetailsView: View {
     @State private var seatsSheetAddsSeat = false
     @State private var pendingSeatID: UUID?
     @State private var showAllStops: Bool = false
-    @State private var searchText = ""
+    @State private var framing: MapFraming = .route
+    /// The sheet over the map is open to the top, not just on the details.
+    @State private var isSheetExpanded = false
+    /// On the way back to the list: the sheet goes first, or it would stay over it.
+    @State private var isLeaving = false
+    @State private var isShown = false
+    @State private var detailsHeight: CGFloat = 200
+    @State private var panelHeight: CGFloat = 0
+    @State private var safeBottom: CGFloat = 0
     @State private var routeDistanceKm: Int?
-    @State private var isFavorite: Bool = false
     @State private var isRefreshing = false
     @State private var boardStation: StopBoardRequest?
+    @State private var isBuying = false
+    @State private var isInviting = false
+    /// The ticket was paid, but its seat could not be read.
+    @State private var showsBoughtAlert = false
     @State private var stopSummary: StopSummary
 
     init(
@@ -65,13 +76,8 @@ struct DetailsView: View {
         self.train = train
         self.isPreview = isPreview
         let trainID = train.id
-        _stops = Query(
-            filter: #Predicate<Stop> { $0.id == trainID },
-            sort: [SortDescriptor(\.ref_time)]
-        )
-        _seats = Query(
-            filter: #Predicate<Seat> { $0.trainID == trainID }
-        )
+        _stops = Stored(where: .stops(of: trainID), sort: [NSSortDescriptor(key: "ref_time", ascending: true)])
+        _seats = Stored(where: .seats(of: trainID))
         self._showTicketInitially = showTicketInitially
         self._ticketSeatID = ticketSeatID
         self._scrollToNextStation = scrollToNextStation
@@ -82,19 +88,16 @@ struct DetailsView: View {
 
     private var summary: StopSummary { stopSummary }
 
-    private var baseStops: [Stop] {
-        showAllStops ? stops : stops.filter { $0.is_selected }
+    /// A train of this person's: not one on a board, nor one they were invited to follow.
+    private var isOwn: Bool { !isPreview && !train.isJoined }
+
+    /// Nobody follows a train whose day is over.
+    private var canInvite: Bool {
+        !stops.isEmpty && summary.last.arr_time_eff >= Calendar.current.startOfDay(for: Date())
     }
 
-    /// Weather is only fetched for a journey running today. A forecast for next
-    /// week would be wrong by the time the train ran, and once the day is over the
-    /// reading taken on the day is the one worth keeping — so it is written to the
-    /// stops and never overwritten with an empty value, and a journey opened a year
-    /// later still shows the weather it actually had.
-    private var journeyIsToday: Bool {
-        guard let departure = stops.sorted(by: { $0.ref_time < $1.ref_time }).first?.ref_time
-        else { return false }
-        return Calendar.current.isDateInToday(departure)
+    private var baseStops: [Stop] {
+        showAllStops ? stops : stops.filter { $0.is_selected }
     }
 
     /// True when the journey is today or already past.
@@ -102,19 +105,6 @@ struct DetailsView: View {
         let calendar = Calendar.current
         guard let departure = stops.sorted(by: { $0.ref_time < $1.ref_time }).first?.ref_time else { return false }
         return calendar.startOfDay(for: departure) <= calendar.startOfDay(for: Date())
-    }
-
-    private var filteredStops: [Stop] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !query.isEmpty else { return baseStops }
-        return baseStops.filter { $0.name.lowercased().contains(query) }
-    }
-
-    /// The gauge reads the phone's own speed, so it only means anything on a train
-    /// you are actually aboard — never on one being browsed off a board.
-    private var showSpeed: Bool {
-        guard !isPreview else { return false }
-        return Date() <= summary.last.arr_time_eff || Calendar.current.isDateInToday(summary.last.arr_time_eff)
     }
 
     private var firstStop: Stop {
@@ -167,17 +157,268 @@ struct DetailsView: View {
         : stops.lastIndex(where: { $0.is_selected && $0.status != 3 }) ?? lastIndex
     }
 
-    private var normalizedIdentifier: String {
-        train.identifier.contains("/") ?
-            String(train.identifier.split(separator: "/").dropLast().joined(separator: "/")) :
-            train.identifier
-    }
-
     // MARK: - Body
 
     var body: some View {
+        TrainMapView(
+            stops: mapStops,
+            coveredHeight: usesSheet ? sheetHeight + safeBottom : panelHeight + safeBottom,
+            isCovered: usesSheet && isSheetExpanded,
+            usesLocation: !isPreview,
+            framing: $framing,
+            isShown: isShown,
+            onSelect: { stop in
+                if let stop = stops.first(where: { $0.name == stop.name }) { openBoard(of: stop) }
+            },
+            onBuy: canBuy ? { isBuying = true } : nil
+        )
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
+        // the details sit in a sheet that stays over the map, or in a panel where a sheet
+        // would cover what is beside the map or the button under it
+        .sheet(isPresented: .constant(usesSheet && !isLeaving)) {
+            detailsPanel
+                .presentationDetents([.height(sheetHeight), .large], selection: sheetDetent)
+                .presentationBackgroundInteraction(.enabled(upThrough: .height(sheetHeight)))
+                .presentationDragIndicator(.visible)
+                .interactiveDismissDisabled()
+        }
+        .overlay(alignment: .bottomLeading) {
+            if !usesSheet {
+                detailsPanel
+                    .frame(maxWidth: 480, maxHeight: 360)
+                    .clipShape(.rect(cornerRadius: 32))
+                    .background { Color.clear.glassEffect(.regular, in: .rect(cornerRadius: 32)) }
+                    .padding(.horizontal, 8)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
+            }
+        }
+        .toolbar {
+            if hasBezelStrip {
+                stripActions
+            } else {
+                ToolbarSpacer(.flexible)
+
+                if isOwn {
+                    journeyActions
+                }
+            }
+        }
+        .background(appBackgroundColor)
+        .background {
+            LeavingObserver(onShown: { isShown = true }) { leaving in
+                // at once: sliding down, it would still be there when the list shows
+                var transaction = Transaction()
+                transaction.disablesAnimations = leaving
+                withTransaction(transaction) { isLeaving = leaving }
+            }
+        }
+        .onAppear {
+            if !isPreview {
+                ReviewManager.shared.requestReviewIfAppropriate(action: requestReview)
+            }
+
+            openAskedTicket()
+        }
+        .task(id: train.id) {
+            advanceJourneyLocally()
+            refreshDerivedState()
+            guard !Task.isCancelled else { return }
+            await Task.yield()
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled else { return }
+            // A board opens a train by fetching its route, so on arrival here the
+            // journey is already as new as the network can make it.
+            guard !isPreview else { return }
+            await updateTrainDetails()
+            // The periodic sync on the Today list only ever reaches the two soonest
+            // departures; opening a journey's own details is reason enough for its
+            // Live Activity to exist regardless, so it is asked for here too.
+            guard isOwn else { return }
+            await TrainActivityManager.shared.startForOpenedDetails(train: train, stops: stops, seats: seats)
+        }
+        .task(id: train.id) {
+            // The stop list keeps moving while the screen is open. Ask the API first
+            // and let real data win; when the call comes back empty — no signal, or
+            // nothing new — the clock carries the journey on from what is stored.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(isPreview ? 60 : 30))
+                guard !Task.isCancelled else { break }
+                await updateTrainDetails()
+                guard !Task.isCancelled else { break }
+                advanceJourneyLocally()
+            }
+        }
+        .onChange(of: stops.count) { _, _ in
+            stopSummary = StopSummary.calculate(in: stops)
+            routeDistanceKm = distanceBetweenStations(from: summary.first.name, to: summary.last.name)
+        }
+        .onChange(of: seatsSheet) { _, isShown in
+            // the other ways in, a ticket link among them, never ask for a seat
+            // and a ticket opens only the time it was asked for
+            if !isShown {
+                seatsSheetAddsSeat = false
+                pendingSeatID = nil
+            }
+        }
+        .onChange(of: showAllStops) { _, _ in
+            stopSummary = StopSummary.calculate(in: stops)
+        }
+        .onChange(of: showTicketInitially) { openAskedTicket() }
+        .task(id: scrollToNextStation) {
+            guard scrollToNextStation else { return }
+            defer { scrollToNextStation = false }
+            // A journey that has not left yet always opens on its first station;
+            // only one already under way jumps ahead to what is next.
+            guard Date() >= firstStop.dep_time_id else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            framing = .current
+        }
+    }
+
+    // MARK: - Ticket
+
+    /// Opens the ticket a link asked for.
+    private func openAskedTicket() {
+        guard showTicketInitially else { return }
+        pendingSeatID = ticketSeatID
+        seatsSheet = true
+        showTicketInitially = false
+        ticketSeatID = nil
+    }
+
+    /// A saved train that is still to leave, with no seat on it yet.
+    private var canBuy: Bool {
+        isOwn && seats.isEmpty && !stops.isEmpty && train.issue != "Treno cancellato"
+            && ["trenitalia", "italo"].contains(train.provider)
+            && summary.first.dep_time_id > Date()
+    }
+
+    /// Puts the travellers of a ticket bought on the website on the train.
+    private func addBought(_ passengers: [EmailContentPassenger]) {
+        guard !passengers.isEmpty else {
+            showsBoughtAlert = true
+            return
+        }
+        let added = EmailTrainService.addSeats(passengers, trainID: train.id, profile: profiles.primary, viewContext: viewContext)
+        try? viewContext.save()
+        HapticFeedback.success()
+        reloadWidgetTimelines()
+        Task { await TrainActivityManager.shared.startForOpenedDetails(train: train, stops: stops, seats: added) }
+    }
+
+    // MARK: - Map
+
+    /// The feeds send live times from the day of the run on.
+    private var isLive: Bool {
+        Date() >= firstStopNoIssues.dep_time_id || Calendar.current.isDateInToday(firstStopNoIssues.dep_time_id)
+    }
+
+    /// The stops the map knows the place of.
+    private var mapStops: [MapStop] {
+        let shown = baseStops
+        return shown.compactMap { stop in
+            guard let place = StationLookup.coordinates(for: stop.name) else { return nil }
+            let style = statusStyle(of: stop)
+            let arrival = TrainProgress.arrivalMoment(of: stop) ?? stop.ref_time
+            return MapStop(
+                id: stop.name,
+                latitude: place.lat,
+                longitude: place.lon,
+                symbol: style.symbol,
+                color: style.color,
+                time: stop === shown.first || stop === firstStopNoIssues
+                    ? clock(isLive ? stop.dep_time_eff : stop.dep_time_id, or: stop.dep_time_id)
+                    : clock(isLive ? stop.arr_time_eff : stop.arr_time_id, or: stop.arr_time_id),
+                platform: isLive && stop.platform.contains(where: \.isNumber) ? stop.platform : nil,
+                isCompleted: stop.is_completed,
+                isCancelled: isCancelled(stop),
+                call: .init(arrival: arrival, departure: max(TrainProgress.departureMoment(of: stop) ?? arrival, arrival))
+            )
+        }
+    }
+
+    /// A time as the map shows it, or the booked one where there is no live one; the feeds
+    /// also leave a time out, or send the start of 1970 for it.
+    private func clock(_ time: Date, or booked: Date) -> String? {
+        [time, booked].first { $0.timeIntervalSince1970 > 0 }?.formatted(.dateTime.hour().minute())
+    }
+
+    /// When the train is due at a stop. The first stop has nothing to arrive from, so there
+    /// it is the departure. A run that hasn't set out yet has no live times, only its timetable.
+    private func stopTime(_ stop: Stop) -> Date {
+        return stops.firstIndex(where: { $0 === stop }) == firstIndex
+            ? (isLive && stop.dep_time_eff != .distantPast ? stop.dep_time_eff : stop.dep_time_id)
+            : (isLive && stop.arr_time_eff != .distantPast ? stop.arr_time_eff : stop.arr_time_id)
+    }
+
+    /// Opens a station's own board, as of the train's call there.
+    private func openBoard(of stop: Stop) {
+        HapticFeedback.tap()
+        boardStation = StopBoardRequest(name: stop.name, referenceDate: stopTime(stop))
+    }
+
+    // MARK: - Sheet
+
+    /// Beside the list of trains, on a wide screen, a sheet would cover the list; and a
+    /// journey browsed off a board has a button of its own at the bottom.
+    private var usesSheet: Bool { !isPreview && horizontalSizeClass != .regular }
+
+    /// Just the details, alerts included, down to where the stops begin. The sheet adds the
+    /// home indicator's room by itself.
+    private var sheetHeight: CGFloat { max(detailsHeight + 16 - safeBottom, 120) }
+
+    private var sheetDetent: Binding<PresentationDetent> {
+        Binding {
+            isSheetExpanded ? .large : .height(sheetHeight)
+        } set: { detent in
+            isSheetExpanded = detent == .large
+        }
+    }
+
+    /// Train, stations, delay and alerts, then the stops.
+    private var detailsPanel: some View {
         ScrollViewReader { proxy in
-        ScrollView(.vertical, showsIndicators: false) {
+            ScrollView(.vertical, showsIndicators: false) {
+                // in the panel the two would lie on each other without a stack of their own
+                VStack {
+                    details
+                        .id("details")
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detailsHeight = $0 }
+
+                    stopsSection
+                }
+            }
+            .scrollEdgeEffectStyle(.soft, for: .all)
+            // the sheet opens first, and only then does the list move
+            .scrollDisabled(usesSheet && !isSheetExpanded)
+            .onChange(of: isSheetExpanded) { _, isExpanded in
+                guard !isExpanded else { return }
+                withAnimation { proxy.scrollTo("details", anchor: .top) }
+            }
+            .sheet(item: $boardStation) { request in
+                StationBoardView(initialStation: request.name, referenceDate: request.referenceDate)
+            }
+            .sheet(isPresented: $seatsSheet) {
+                SeatsView(train: train, seats: seats, initialSeatID: pendingSeatID, addsSeatIfEmpty: seatsSheetAddsSeat)
+                    .presentationDetents([.large])
+            }
+            .sheet(isPresented: $isInviting) {
+                JourneyPeopleSheet(train: train, stops: stops)
+            }
+            .sheet(isPresented: $isBuying) {
+                BuyTicketSheet(train: train, from: summary.first, to: summary.last, onBought: addBought)
+            }
+            .alert("Ticket bought", isPresented: $showsBoughtAlert) {
+                Button("OK") {}
+            } message: {
+                Text("No seat on this train was found in it. With your email linked, it is added when the ticket arrives there; otherwise you can add it by hand.")
+            }
+        }
+    }
+
+    private var details: some View {
+        VStack {
             // train logo and number
             HStack(spacing: 4) {
                 Image(train.logo)
@@ -194,7 +435,7 @@ struct DetailsView: View {
                 
                 Spacer()
             }
-            .padding(.horizontal).padding(.top)
+            .padding(.horizontal).padding(.top, 28)
             
             // departure and arrival
             VStack(alignment: .leading, spacing: 4) {
@@ -500,158 +741,30 @@ struct DetailsView: View {
                 .padding()
                 .padding(.top, 24)
             }
-            
-            stopsSection
-        }
-        .scrollEdgeEffectStyle(.soft, for: .all)
-        .refreshable {
-            await updateTrainDetails(isManual: true)
-        }
-        .toolbar {
-            if hasBezelStrip {
-                stripActions
-            } else {
-                // speed button
-                if showSpeed {
-                    ToolbarItem {
-                        SpeedGaugeView()
-                    }
-                }
-
-                ToolbarSpacer(.flexible)
-
-                if !isPreview {
-                    journeyActions
-                }
-            }
-
-            if !isPreview {
-                DefaultToolbarItem(kind: .search, placement: .bottomBar)
-            }
-        }
-        .applyingIf(!isPreview) { $0.searchable(text: $searchText, prompt: "Search stops") }
-        .sheet(item: $boardStation) { request in
-            StationBoardView(initialStation: request.name, referenceDate: request.referenceDate)
-        }
-        .sheet(isPresented: $seatsSheet) {
-            SeatsView(train: train, seats: seats, initialSeatID: pendingSeatID, addsSeatIfEmpty: seatsSheetAddsSeat)
-                .presentationDetents([.large])
-        }
-        .background(appBackgroundColor)
-        .onAppear {
-            if !isPreview {
-                ReviewManager.shared.requestReviewIfAppropriate(action: requestReview)
-            }
-
-            if showTicketInitially {
-                pendingSeatID = ticketSeatID
-                seatsSheet = true
-                showTicketInitially = false
-                ticketSeatID = nil
-            }
-        }
-        .task(id: train.id) {
-            advanceJourneyLocally()
-            refreshDerivedState()
-            guard !Task.isCancelled else { return }
-            await Task.yield()
-            try? await Task.sleep(nanoseconds: 300_000_000)
-            guard !Task.isCancelled else { return }
-            // A board opens a train by fetching its route, so on arrival here the
-            // journey is already as new as the network can make it.
-            guard !isPreview else { return }
-            await updateTrainDetails()
-            // The periodic sync on the Today list only ever reaches the two soonest
-            // departures; opening a journey's own details is reason enough for its
-            // Live Activity to exist regardless, so it is asked for here too.
-            await TrainActivityManager.shared.startForOpenedDetails(train: train, stops: stops, seats: seats)
-        }
-        .task(id: train.id) {
-            // The stop list keeps moving while the screen is open. Ask the API first
-            // and let real data win; when the call comes back empty — no signal, or
-            // nothing new — the clock carries the journey on from what is stored.
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(isPreview ? 60 : 30))
-                guard !Task.isCancelled else { break }
-                await updateTrainDetails()
-                guard !Task.isCancelled else { break }
-                advanceJourneyLocally()
-            }
-        }
-        .onChange(of: stops.count) { _, _ in
-            stopSummary = StopSummary.calculate(in: stops)
-            routeDistanceKm = distanceBetweenStations(from: summary.first.name, to: summary.last.name)
-            isFavorite = computeIsFavorite()
-        }
-        .onChange(of: seatsSheet) { _, isShown in
-            // the other ways in, a ticket link among them, never ask for a seat
-            if !isShown { seatsSheetAddsSeat = false }
-        }
-        .onChange(of: showAllStops) { _, _ in
-            stopSummary = StopSummary.calculate(in: stops)
-        }
-        .onChange(of: showTicketInitially) { _, newValue in
-            if newValue {
-                pendingSeatID = ticketSeatID
-                if !seatsSheet {
-                    seatsSheet = true
-                }
-                showTicketInitially = false
-                ticketSeatID = nil
-            }
-        }
-        .task(id: scrollToNextStation) {
-            guard scrollToNextStation else { return }
-            defer { scrollToNextStation = false }
-            // A journey that has not left yet always opens on its first station;
-            // only one already under way jumps ahead to what is next.
-            guard Date() >= firstStop.dep_time_id else { return }
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
-            guard let index = filteredStops.firstIndex(where: { !$0.is_completed }) else { return }
-            withAnimation {
-                proxy.scrollTo(index, anchor: .top)
-            }
-        }
         }
     }
 
-    /// Everything that only makes sense once a journey is in the app: its seats,
-    /// its place among the favourites, and the link that shares it.
+    /// Everything that only makes sense once a journey is in the app: its seats
+    /// and the people following it.
     @ToolbarContentBuilder
     private var journeyActions: some ToolbarContent {
         seatItem
 
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
-        favoriteItem
-
-        shareItem
+        inviteItem
     }
 
     /// On the Duo the system gathers the buttons in the strip down the right bezel, in
-    /// the order they are declared, one spacer between each: share, favourite, seat,
-    /// speed gauge.
+    /// the order they are declared, one spacer between each: people, seat.
     @ToolbarContentBuilder
     private var stripActions: some ToolbarContent {
-        if !isPreview {
-            shareItem
-
-            favoriteItem
+        if isOwn {
+            inviteItem
 
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
             seatItem
-        }
-
-        if showSpeed {
-            if !isPreview {
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            }
-
-            ToolbarItem(placement: .topBarTrailing) {
-                SpeedGaugeView(iconOnly: true)
-            }
         }
     }
 
@@ -695,73 +808,19 @@ struct DetailsView: View {
         }
     }
 
-    // favorite button, paired with share
     @ToolbarContentBuilder
-    private var favoriteItem: some ToolbarContent {
+    private var inviteItem: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                HapticFeedback.confirm()
-                
-                let stop_names = stops.filter { $0.is_selected }.map { $0.name }
-                
-                let stopRefTimesStrings = stops.filter { $0.is_selected }
-                    .map { $0.ref_time.formatted(date: .omitted, time: .shortened) }
-                
-                let identifier = normalizedIdentifier
-                
-                if isFavorite {
-                    // remove favorite
-                    let favoriteToRemove = matchingFavorites().filter { fav in
-                        let favTimesStrings = fav.stop_ref_times.map {
-                            $0.formatted(date: .omitted, time: .shortened)
-                        }
-                        
-                        return fav.identifier == identifier &&
-                                fav.stop_names == stop_names &&
-                                favTimesStrings == stopRefTimesStrings
-                    }
-                    
-                    for favorite in favoriteToRemove {
-                        modelContext.delete(favorite)
-                    }
-                    isFavorite = false
-                } else {
-                    // add favorite
-                    let stop_ref_times = stops.filter { $0.is_selected }.map { $0.ref_time }
-                    
-                    let favoriteToAdd = Favorite(
-                        id: UUID(),
-                        index: 0,
-                        identifier: identifier,
-                        provider: train.provider,
-                        logo: train.logo,
-                        number: train.number,
-                        stop_names: stop_names,
-                        stop_ref_times: stop_ref_times
-                    )
-                    modelContext.insert(favoriteToAdd)
-                    isFavorite = true
-                }
-            } label: {
-                Image(systemName: isFavorite ? "heart.fill" : "heart")
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .tint(isFavorite ? Color.red : Color.primary)
-            .padding(.trailing, hasBezelStrip ? 0 : -8)
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var shareItem: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            if let shareURL = TrainSharing.url(train: train, stops: stops, seats: seats) {
-                // the bare link, with no title alongside it
-                ShareLink(item: shareURL) {
-                    Image(systemName: "square.and.arrow.up")
+            if canInvite {
+                Button {
+                    HapticFeedback.tap()
+                    isInviting = true
+                } label: {
+                    Image(systemName: "person.crop.circle.badge.plus")
                         .fontWeight(.semibold)
                         .foregroundStyle(Color.primary)
                 }
-                .simultaneousGesture(TapGesture().onEnded { HapticFeedback.tap() })
+                .accessibilityLabel("Invite people")
             }
         }
     }
@@ -811,12 +870,34 @@ struct DetailsView: View {
         return remainder == 0 ? "\(hours)h" : "\(hours)h \(remainder)m"
     }
 
+    private func isCancelled(_ stop: Stop) -> Bool {
+        stop.status == 3 || train.issue == "Treno cancellato"
+    }
+
+    /// A stop's name in the list: red as soon as it is cancelled, orange if it
+    /// was not scheduled, once the train has left.
+    private func textColor(of stop: Stop) -> Color {
+        if isCancelled(stop) { return .red }
+        return stop.status == 2 && Date() >= firstStopNoIssues.dep_time_id ? .orange : .primary
+    }
+
+    /// A stop's symbol and colour: scheduled, not scheduled, cancelled, and whether the
+    /// train has been there.
+    private func statusStyle(of stop: Stop) -> (symbol: String, color: Color) {
+        if isCancelled(stop) { return ("xmark.circle.fill", .red) }
+        if Date() < firstStopNoIssues.dep_time_id { return ("circle.dashed", .blue) }
+        // 0 and 1 are regular, 2 was not scheduled
+        guard (0...2).contains(stop.status) else { return ("questionmark.circle.fill", .gray) }
+        let isDone = stop.is_completed && firstStop.dep_time_id < Date()
+        return (isDone ? "checkmark.circle.fill" : "circle.dashed", stop.status == 2 ? .orange : .blue)
+    }
+
     // MARK: - Subviews
 
     /// The route: every stop with its times, delay chip and platform.
     @ViewBuilder
     private var stopsSection: some View {
-        let displayedStops = filteredStops
+        let displayedStops = baseStops
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("\(displayedStops.count) stops")
@@ -840,13 +921,6 @@ struct DetailsView: View {
         
             Divider()
         
-            if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && displayedStops.isEmpty {
-                ContentUnavailableView.search(text: searchText)
-                    .foregroundStyle(Color.secondary)
-                    .fontDesign(appFontDesign)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
-            } else {
             LazyVStack {
                 ForEach(displayedStops.indices, id: \.self) { index in
                     let stop = displayedStops[index]
@@ -854,65 +928,15 @@ struct DetailsView: View {
                 
                     HStack(spacing: 8) {
                         /// stop status
-                        let stopStatusEmoji: (String, Color) = {
-                            if Date() < firstStopNoIssues.dep_time_id {
-                                return ("circle.dashed", Color.blue)
-                            
-                            } else if stop.status == 3 || train.issue == "Treno cancellato" {
-                                // stop cancelled
-                                return ("xmark.circle.fill", Color.red)
-                            
-                            } else if stop.status == 2 {
-                                // stop unscheduled
-                                if firstStop.dep_time_id < Date() {
-                                    if stop.is_completed {
-                                        return ("checkmark.circle.fill", Color.orange)
-                                    } else {
-                                        return ("circle.dashed", Color.orange)
-                                    }
-                                } else {
-                                    return ("circle.dashed", Color.orange)
-                                }
-                            
-                            } else if stop.status == 0 || stop.status == 1 {
-                                // stop regular but not done or regular
-                                if firstStop.dep_time_id < Date() {
-                                    if stop.is_completed {
-                                        return ("checkmark.circle.fill", Color.blue)
-                                    } else {
-                                        return ("circle.dashed", Color.blue)
-                                    }
-                                } else {
-                                    return ("circle.dashed", Color.blue)
-                                }
-                            }
-                        
-                            return ("questionmark.circle.fill", Color.gray)
-                        }()
+                        let stopStatusEmoji = statusStyle(of: stop)
                     
                         Image(systemName: stopStatusEmoji.0)
-                            .font(Date() >= firstStopNoIssues.dep_time_id || Calendar.current.isDateInToday(firstStopNoIssues.dep_time_id) ? .system(size: 40) : .largeTitle)
+                            .font(isLive ? .system(size: 40) : .largeTitle)
                             .foregroundStyle(stopStatusEmoji.1)
                     
                         /// stop info
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
-                                if (Date() >= firstStopNoIssues.dep_time_id || Calendar.current.isDateInToday(firstStopNoIssues.dep_time_id)) && !stop.weather.isEmpty {
-                                    Text(stop.weather)
-                                        .font(.caption)
-                                        .fontDesign(appFontDesign)
-                                        .strikethrough((stop.status == 3 || train.issue == "Treno cancellato") && Date() >= firstStopNoIssues.ref_time)
-                                        .foregroundStyle(
-                                            Date() < firstStopNoIssues.dep_time_id
-                                            ? Color.primary
-                                            : (
-                                                stop.status == 3 || train.issue == "Treno cancellato"
-                                                ? Color.red
-                                                : (stop.status == 2 ? Color.orange : Color.primary)
-                                            )
-                                        )
-                                }
-                            
                                 // the name opens that station's own board, so a
                                 // stop on the way is one tap from what else calls there
                                 HStack(spacing: 3) {
@@ -927,32 +951,14 @@ struct DetailsView: View {
                                 }
                                 .font(.caption).fontWeight(.semibold)
                                 .fontDesign(appFontDesign)
-                                .strikethrough((stop.status == 3 || train.issue == "Treno cancellato") && Date() >= firstStopNoIssues.ref_time)
-                                .foregroundStyle(
-                                    Date() < firstStopNoIssues.dep_time_id
-                                    ? Color.primary
-                                    : (
-                                        stop.status == 3 || train.issue == "Treno cancellato"
-                                        ? Color.red
-                                        : (stop.status == 2 ? Color.orange : Color.primary)
-                                    )
-                                )
+                                .strikethrough(isCancelled(stop))
+                                .foregroundStyle(textColor(of: stop))
                                 .contentShape(Rectangle())
                                 .onTapGesture {
-                                    HapticFeedback.tap()
-                                    // The first stop has nothing to arrive from, so its
-                                    // own board reads as of its departure instead.
-                                    // A run that hasn't set out yet has no live times,
-                                    // only its timetable: a train days away opens the
-                                    // board at its scheduled call, the same one shown here.
-                                    let isLive = Date() >= firstStopNoIssues.dep_time_id || Calendar.current.isDateInToday(firstStopNoIssues.dep_time_id)
-                                    let referenceDate = routeIndex == firstIndex
-                                        ? (isLive && stop.dep_time_eff != .distantPast ? stop.dep_time_eff : stop.dep_time_id)
-                                        : (isLive && stop.arr_time_eff != .distantPast ? stop.arr_time_eff : stop.arr_time_id)
-                                    boardStation = StopBoardRequest(name: stop.name, referenceDate: referenceDate)
+                                    openBoard(of: stop)
                                 }
                             
-                                if stop.status == 3 || train.issue == "Treno cancellato" {
+                                if isCancelled(stop) {
                                     HStack(spacing: 2) {
                                         Image(systemName: routeIndex == firstIndex ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
                                         Text(routeIndex == firstIndex ? stop.dep_time_id.formatted(.dateTime.hour().minute()) : stop.arr_time_id.formatted(.dateTime.hour().minute()))
@@ -960,14 +966,14 @@ struct DetailsView: View {
                                     }
                                     .font(.caption2)
                                     .fontDesign(appFontDesign)
-                                    .foregroundStyle(Date() >= firstStopNoIssues.dep_time_id ? Color.red : Color.primary)
-                                    .strikethrough(Date() >= firstStopNoIssues.dep_time_id)
+                                    .foregroundStyle(Color.red)
+                                    .strikethrough()
                                 } else {
                                     HStack(spacing: 8) {
                                         if routeIndex != firstIndex && routeIndex != firstIndexNoIssues {
                                             HStack(spacing: 2) {
                                                 Image(systemName: "arrow.down.right.circle.fill")
-                                                Text(Date() >= firstStopNoIssues.dep_time_id || Calendar.current.isDateInToday(firstStopNoIssues.dep_time_id) ? stop.arr_time_eff.formatted(.dateTime.hour().minute()) : stop.arr_time_id.formatted(.dateTime.hour().minute()))
+                                                Text(isLive ? stop.arr_time_eff.formatted(.dateTime.hour().minute()) : stop.arr_time_id.formatted(.dateTime.hour().minute()))
                                                     .monospacedDigit()
                                             }
                                         }
@@ -975,7 +981,7 @@ struct DetailsView: View {
                                         if routeIndex != lastIndex && routeIndex != lastIndexNoIssues {
                                             HStack(spacing: 2) {
                                                 Image(systemName: "arrow.up.right.circle.fill")
-                                                Text(Date() >= firstStopNoIssues.dep_time_id || Calendar.current.isDateInToday(firstStopNoIssues.dep_time_id) ? stop.dep_time_eff.formatted(.dateTime.hour().minute()) : stop.dep_time_id.formatted(.dateTime.hour().minute()))
+                                                Text(isLive ? stop.dep_time_eff.formatted(.dateTime.hour().minute()) : stop.dep_time_id.formatted(.dateTime.hour().minute()))
                                                     .monospacedDigit()
                                             }
                                         }
@@ -1020,7 +1026,6 @@ struct DetailsView: View {
             }
             .scrollIndicators(.hidden)
             .listStyle(.plain)
-            }
         
             // status legend
             HStack (spacing: 8) {
@@ -1077,51 +1082,26 @@ struct DetailsView: View {
     @MainActor
     private func persist() {
         guard !isPreview else { return }
-        try? modelContext.save()
+        try? viewContext.save()
     }
 
     @MainActor
     private func refreshDerivedState() {
         stopSummary = StopSummary.calculate(in: stops)
-        isFavorite = computeIsFavorite()
         routeDistanceKm = distanceBetweenStations(from: summary.first.name, to: summary.last.name)
     }
 
-    private func matchingFavorites() -> [Favorite] {
-        let identifier = normalizedIdentifier
-        let descriptor = FetchDescriptor<Favorite>(predicate: #Predicate { $0.identifier == identifier })
-        return (try? modelContext.fetch(descriptor)) ?? []
-    }
-
-    private func computeIsFavorite() -> Bool {
-        let stop_names = stops.filter { $0.is_selected }.map { $0.name }
-        let stop_ref_times = stops.filter { $0.is_selected }
-            .map { $0.ref_time.formatted(date: .omitted, time: .shortened) }
-
-        return matchingFavorites().contains { fav in
-            guard fav.stop_names == stop_names else { return false }
-            let favRefTimes = fav.stop_ref_times.map {
-                $0.formatted(date: .omitted, time: .shortened)
-            }
-            return favRefTimes == stop_ref_times
-        }
-    }
-
     @MainActor
-    private func updateTrainDetails(isManual: Bool = false) async {
+    private func updateTrainDetails() async {
         guard !isRefreshing, !ScreenshotMode.isActive else { return }
 
         // Only a run that can still be today's is asked about; an older one keeps what
         // it was last told, completed by the clock in `TrainProgress.advance`.
         guard TrainProgress.canFetch(stops: stops) else { return }
 
-        if !isManual, Date().timeIntervalSince(train.last_update_time) < 25 {
+        if Date().timeIntervalSince(train.last_update_time) < 25 {
             return
         }
-
-        // Weather costs one request per stop, so it is fetched for journeys that
-        // are actually yours and skipped for one merely being looked at.
-        let fetchWeather = journeyIsToday && !isPreview
 
         isRefreshing = true
         defer { isRefreshing = false }
@@ -1132,9 +1112,9 @@ struct DetailsView: View {
         let results: [String:Any] = await {
             switch train.provider {
                 case "trenitalia":
-                    return await TrenitaliaAPI().info(identifier: train.identifier, shouldFetchWeather: fetchWeather) ?? [:]
+                    return await TrenitaliaAPI().info(identifier: train.identifier) ?? [:]
                 case "italo":
-                    return await ItaloAPI().info(identifier: train.identifier, shouldFetchWeather: fetchWeather) ?? [:]
+                    return await ItaloAPI().info(identifier: train.identifier) ?? [:]
                 default:
                     return [:]
             }
@@ -1159,7 +1139,6 @@ struct DetailsView: View {
             guard let stopUpdated = stopsUpdated.first(where: { ($0["name"] as? String) == stop.name }) else { continue }
 
             let newPlatform = stopUpdated["platform"] as? String ?? ""
-            let newWeather = stopUpdated["weather"] as? String ?? ""
             let newStatus = stopUpdated["status"] as? Int ?? 0
             let newCompleted = stopUpdated["is_completed"] as? Bool ?? false
             let newInStation = stopUpdated["is_in_station"] as? Bool ?? false
@@ -1169,7 +1148,6 @@ struct DetailsView: View {
             let newArrEff = stopUpdated["arr_time_eff"] as? Date ?? .distantPast
 
             if stop.platform != newPlatform { stop.platform = newPlatform; stopsChanged = true }
-            if !newWeather.isEmpty && stop.weather != newWeather { stop.weather = newWeather; stopsChanged = true }
             if stop.status != newStatus { stop.status = newStatus; stopsChanged = true }
             if stop.is_completed != newCompleted { stop.is_completed = newCompleted; stopsChanged = true }
             if stop.is_in_station != newInStation { stop.is_in_station = newInStation; stopsChanged = true }
@@ -1199,19 +1177,14 @@ struct DetailsView: View {
         }
         
         persist()
-        if isManual {
-            WidgetCenter.shared.reloadAllTimelines()
-        }
     }
 }
 
 private func detailsPreview(train: Train, stops: [Stop], seats: [Seat] = []) -> some View {
-    let container: ModelContainer = {
-        let schema = Schema([Train.self, Stop.self, Seat.self])
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
-        return try! ModelContainer(for: schema, configurations: config)
+    let container: NSPersistentContainer = {
+        return AppStore.makeInMemoryContainer()
     }()
-    let context = ModelContext(container)
+    let context = container.viewContext
     context.insert(train)
     stops.forEach { context.insert($0) }
     seats.forEach { context.insert($0) }
@@ -1219,7 +1192,7 @@ private func detailsPreview(train: Train, stops: [Stop], seats: [Seat] = []) -> 
 
     return NavigationStack {
         DetailsView(train: train, showTicketInitially: .constant(false), ticketSeatID: .constant(nil))
-            .modelContainer(container)
+            .environment(\.managedObjectContext, container.viewContext)
     }
 }
 

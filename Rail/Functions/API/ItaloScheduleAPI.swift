@@ -11,6 +11,8 @@ struct ItaloScheduledCall {
 struct ItaloScheduledRun {
     let number: String
     let calls: [ItaloScheduledCall]
+    /// The lowest adult fare still on sale.
+    var price: Double?
 }
 
 /// Italo's live feed only knows a train from shortly before it leaves. Its booking
@@ -143,7 +145,6 @@ extension ItaloAPI {
             return [
                 "name": station(code: call.code)?.name ?? call.code,
                 "platform": "-",
-                "weather": "",
                 "status": 0,
                 "is_completed": false,
                 "is_in_station": false,
@@ -267,7 +268,13 @@ extension ItaloAPI {
                 calls.append(ItaloScheduledCall(code: code, arrival: arrival, departure: departure))
             }
 
-            if calls.count > 1 { runs.append(ItaloScheduledRun(number: number, calls: calls)) }
+            let fares = (segment["fares"] as? [[String: Any]] ?? [])
+                .filter { ($0["availableCount"] as? Int ?? 0) > 0 }
+                .flatMap { $0["paxFares"] as? [[String: Any]] ?? [] }
+                .filter { $0["paxType"] as? String == "ADT" }
+                .compactMap { $0["singlePaxDiscountPrice"] as? Double }
+
+            if calls.count > 1 { runs.append(ItaloScheduledRun(number: number, calls: calls, price: fares.min())) }
         }
 
         return runs.sorted { ($0.calls.first?.departure ?? .distantPast) < ($1.calls.first?.departure ?? .distantPast) }

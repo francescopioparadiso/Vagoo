@@ -183,17 +183,12 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
                 to: calendar.startOfDay(for: expiry)
             ).day ?? effectiveLead))
 
+            let text = AlertText.pass(name: name, expiry: expiry, daysLeft: remaining)
             alerts.append(
                 PlannedAlert(
                     identifier: "\(Self.passPrefix)\(pass.id.uuidString)",
-                    title: String.localizedStringWithFormat(
-                        NSLocalizedString("🎫 %1$@: %2$lld days left", comment: "Pass alert title"),
-                        name, remaining
-                    ),
-                    body: String(
-                        format: NSLocalizedString("⏳ Expires %@ · renew it now", comment: "Pass alert body"),
-                        expiry.formatted(Date.FormatStyle.dateTime.day().month(.wide))
-                    ),
+                    title: text.title,
+                    body: text.body,
                     trainID: pass.id,
                     fireDate: fireDate
                 )
@@ -220,34 +215,20 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         let fireDate = eventDate.addingTimeInterval(-lead)
         guard fireDate > now else { return nil }
 
-        // The title carries the one thing to act on — which train, or which
-        // station — so a banner cut short still says it.
-        let leadText = NotificationSettings.shortLeadDescription(lead)
-        let name = (train.number.isEmpty ? train.logo : "\(train.logo) \(train.number)")
-            .trimmingCharacters(in: .whitespaces)
-        let time = eventDate.formatted(Date.FormatStyle.dateTime.hour().minute())
-
-        let title: String
-        var body: String
+        let text: AlertText.Content
         switch kind {
         case .departure:
-            title = String(format: NSLocalizedString("🚆 %1$@ leaves in %2$@", comment: "Departure alert title"), name, leadText)
-            body = "📍 \(station) · 🕘 \(time)"
+            let name = (train.number.isEmpty ? train.logo : "\(train.logo) \(train.number)")
+                .trimmingCharacters(in: .whitespaces)
+            text = AlertText.departure(train: name, station: station, date: eventDate, delay: delay, lead: lead)
         case .arrival:
-            title = String(format: NSLocalizedString("🏁 %1$@ in %2$@", comment: "Arrival alert title"), station, leadText)
-            // a delay takes the nudge's place, so the body stays one line
-            body = delay > 0
-                ? "🧳 \(name) · 🕐 \(time)"
-                : String(format: NSLocalizedString("🧳 Get ready · %1$@ · 🕐 %2$@", comment: "Arrival alert body"), name, time)
-        }
-        if delay > 0 {
-            body += " · ⚠️ +\(delay) min"
+            text = AlertText.arrival(station: station, date: eventDate, delay: delay, lead: lead)
         }
 
         return PlannedAlert(
             identifier: "\(Self.trainPrefix)\(train.id.uuidString)-\(kind.rawValue)",
-            title: title,
-            body: body,
+            title: text.title,
+            body: text.body,
             trainID: train.id,
             fireDate: fireDate
         )

@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import WidgetKit
 import StoreKit
 
@@ -14,8 +14,8 @@ struct AddTrainView: View {
     @Environment(\.requestReview) var requestReview
     @Environment(\.dismiss) private var dismiss
 
-    @Environment(\.modelContext) private var modelContext
-    @Query private var profiles: [UserProfile]
+    @Environment(\.managedObjectContext) private var viewContext
+    @Stored private var profiles: [UserProfile]
 
     @State private var addTrainStep: AddTrainStep = .addTrain
     /// Which way the steps are sliding, like the Choose Train pages.
@@ -50,6 +50,9 @@ struct AddTrainView: View {
     /// The stations around the user, offered on an empty departure field.
     @State private var nearbyStations: [StationSuggestion] = []
     @State private var nearbyStationsTask: Task<Void, Never>?
+
+    @State private var recentSearches = RecentSearches.stations.load()
+    @State private var recentNumbers = RecentSearches.trainNumbers.load()
 
     @State private var solutionsFetched: [Solution] = []
     @State private var solutionID_selected: UUID? = nil
@@ -228,7 +231,6 @@ struct AddTrainView: View {
             to: activeSolutions,
             searchText: solutionSearchText,
             filters: solutionFilters,
-            facets: solutionFacets,
             sort: solutionSort
         )
     }
@@ -265,7 +267,6 @@ struct AddTrainView: View {
             to: solutions,
             searchText: state.searchText,
             filters: state.filters,
-            facets: SolutionFacets(solutions: solutions),
             sort: state.sort
         )
     }
@@ -380,7 +381,8 @@ struct AddTrainView: View {
             }
         }
         .onAppear {
-            if focusInitially {
+            // the keyboard would cover the recent searches
+            if focusInitially, recentSearches.isEmpty {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                     focusedField = searchType == .number ? .number : firstStationField
                 }
@@ -401,14 +403,6 @@ struct AddTrainView: View {
                     }
                 }
             }
-        }
-        .onChange(of: trainNumber) { _, _ in
-            guard addTrainStep == .addTrain else { return }
-            trainsFetched = [:]
-            trainID_selected = nil
-            stopsFetched = []
-            stopsSelected = []
-            fetchState = .idle
         }
         .onChange(of: searchType) { _, newValue in
             stationFetchTask?.cancel()
@@ -431,6 +425,8 @@ struct AddTrainView: View {
             scheduleStationFetch(for: newValue)
             if newValue == firstStationField { loadNearbyStations() }
         }
+        .onChange(of: recentSearches) { _, searches in RecentSearches.stations.save(searches) }
+        .onChange(of: recentNumbers) { _, numbers in RecentSearches.trainNumbers.save(numbers) }
         .onChange(of: solutionID_selected) { _, newId in
             prefetchTask?.cancel()
             guard let newId,
@@ -502,11 +498,7 @@ struct AddTrainView: View {
     var addTrainView: some View {
         Form {
             Section {
-                Picker("Search", selection: $searchType) {
-                    Text("Stations").tag(SearchType.stations)
-                    Text("Train number").tag(SearchType.number)
-                }
-                .pickerStyle(.segmented)
+                SegmentedPicker(selection: $searchType, values: [.stations, .number]) { $0 == .stations ? "Stations" : "Train number" }
                 // sits close under the toolbar, with the breathing room moved
                 // below it so the station fields read as a separate group
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
@@ -549,11 +541,20 @@ struct AddTrainView: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                 }
+
+                recentSection($recentSearches, repeating: repeatSearch) { search in
+                    recentLine(search.departure.name, icon: "arrow.up.right.circle.fill")
+                    recentLine(search.arrival.name, icon: "arrow.down.right.circle.fill")
+                }
             } else {
                 Section {
                     TextField("Train number", text: $trainNumber)
                         .keyboardType(.numberPad)
                         .focused($focusedField, equals: .number)
+                }
+
+                recentSection($recentNumbers, repeating: repeatNumber) { number in
+                    recentLine(number, icon: "tram.circle.fill")
                 }
             }
         }
@@ -562,6 +563,42 @@ struct AddTrainView: View {
         .contentMargins(.top, 8, for: .scrollContent)
         .scrollIndicators(.hidden)
         .fontDesign(appFontDesign)
+    }
+
+    /// The last searches, if any: a tap runs one again, a swipe takes it away.
+    @ViewBuilder private func recentSection<Search: Hashable, Lines: View>(
+        _ searches: Binding<[Search]>,
+        repeating search: @escaping (Search) -> Void,
+        @ViewBuilder lines: @escaping (Search) -> Lines
+    ) -> some View {
+        if !searches.wrappedValue.isEmpty {
+            Section("Recent searches") {
+                ForEach(searches.wrappedValue, id: \.self) { recent in
+                    Button {
+                        search(recent)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 8) { lines(recent) }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .onDelete { searches.wrappedValue.remove(atOffsets: $0) }
+            }
+        }
+    }
+
+    /// One line of a recent search: a train's number, or a station with the same
+    /// arrows as a train's stops.
+    private func recentLine(_ text: String, icon: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(verbatim: text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
     }
 
     /// Room on the leading side of the station fields, where the buttons that
@@ -652,8 +689,10 @@ struct AddTrainView: View {
                 .focused($focusedField, equals: field)
                 .textInputAutocapitalization(.words)
                 // station names aren't words to correct or predict; our own
-                // suggestions bar does that job
+                // suggestions bar does that job. Without emoji the keyboard also drops
+                // the row for its own suggestions, which is otherwise left empty
                 .autocorrectionDisabled()
+                .keyboardType(.asciiCapable)
                 .submitLabel(index == count - 1 && trip == trips.count - 1 ? .search : .next)
                 .onSubmit { submitStation(station.id) }
 
@@ -844,32 +883,48 @@ struct AddTrainView: View {
     }
 
     var chooseSolutionView: some View {
-        withSolutionTools(ScrollViewReader { proxy in
-            solutionList(
-                showsNoMatches: visibleSolutions.isEmpty && !activeSolutions.isEmpty,
-                searchText: solutionSearchText
-            ) {
-                ForEach(visibleSolutions) { solution in
-                    let isSelected = solutionID_selected == solution.id
-                    solutionRow(
-                        solution,
-                        isSelected: isSelected,
-                        expandedID: expandedSolutionID,
-                        rankedAmong: visibleSolutions
-                    ) {
-                        withAnimation(.snappy) {
-                            solutionID_selected = isSelected ? nil : solution.id
-                        }
-                    }
+        let visible = visibleSolutions
+
+        return withSolutionTools(solutionPage(visible, of: activeSolutions, state: liveListState, after: dateSelected) {
+            solutionRows(visible, expandedID: expandedSolutionID, selectedID: solutionID_selected) { solution in
+                withAnimation(.snappy) {
+                    solutionID_selected = solutionID_selected == solution.id ? nil : solution.id
                 }
             }
-            .onAppear { scrollToNextSolution(in: solutionsFetched, after: dateSelected, proxy: proxy) }
         })
     }
 
-    /// A search with stops or a return: one page of trains per leg, side by
-    /// side like a carousel. Picking a train slides on to the next page, and
-    /// once the last is picked the rest fall away to leave the one journey.
+    /// The new list fades in over the old one, which stays under it until it's covered:
+    /// both fading, they would go dim halfway.
+    private static let newList = AnyTransition.asymmetric(
+        insertion: .opacity.animation(.easeOut(duration: 0.25)),
+        removal: .opacity.animation(.linear(duration: 0.01).delay(0.25))
+    )
+
+    /// A list of trains, open on the first after `time`. Sorted or filtered, it is a new
+    /// one from its start.
+    private func solutionPage<Content: View>(
+        _ visible: [Solution],
+        of all: [Solution],
+        state: SolutionListState,
+        after time: Date,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        ZStack {
+            ScrollViewReader { proxy in
+                solutionList(showsNoMatches: visible.isEmpty && !all.isEmpty, searchText: state.searchText, content: content)
+                    // a later page is rebuilt whenever the train before it changes, so
+                    // this runs again once there's something to scroll to
+                    .onAppear { scrollToStart(of: visible, sort: state.sort, after: time, proxy: proxy) }
+            }
+            .id(state.listID)
+            .transition(Self.newList)
+        }
+    }
+
+    /// A search with stops or a return: one page of trains per leg, each
+    /// over the one before. Picking a train slides in the next page, and once
+    /// the last is picked the rest fall away to leave the one journey.
     var chooseLegsView: some View {
         withSolutionTools(GeometryReader { geometry in
             // the finished journey is one more page, after the last leg's
@@ -881,7 +936,9 @@ struct AddTrainView: View {
                         // a page's trains hang on the one picked before it, so a
                         // different pick there starts the page afresh
                         .id(legChoices.indices.contains(page - 1) ? legChoices[page - 1].id : nil)
-                        .offset(x: CGFloat(page - shownPage) * geometry.size.width)
+                        // a page slides in over the one before, which stays put under it:
+                        // a list moved off screen loses the place it was scrolled to
+                        .offset(x: CGFloat(max(0, page - shownPage)) * geometry.size.width)
                         .allowsHitTesting(page == shownPage)
                         .accessibilityHidden(page != shownPage)
                 }
@@ -905,44 +962,27 @@ struct AddTrainView: View {
         let visible = visibleSolutions(onPage: page)
         let previous = legChoices.indices.contains(page - 1) ? legChoices[page - 1] : nil
 
-        return ScrollViewReader { proxy in
-            solutionList(
-                showsNoMatches: visible.isEmpty && !solutions.isEmpty,
-                searchText: state.searchText
-            ) {
-                Section {
-                    ForEach(visible) { solution in
-                        // nothing stays highlighted: a tap moves straight on
-                        solutionRow(
-                            solution,
-                            isSelected: false,
-                            expandedID: state.expandedID,
-                            rankedAmong: visible
-                        ) {
-                            pick(solution, onPage: page)
-                        }
-                    }
-                } header: {
-                    legHeader(from: leg.origin, to: leg.destination)
+        return solutionPage(visible, of: solutions, state: state, after: leg.date) {
+            Section {
+                // nothing stays highlighted: a tap moves straight on
+                solutionRows(visible, expandedID: state.expandedID, selectedID: nil) { pick($0, onPage: page) }
+                if let previous, solutions.isEmpty {
+                    ContentUnavailableView(
+                        "No trains onward",
+                        systemImage: "moon.zzz",
+                        description: Text("Nothing leaves \(leg.origin) after \(previous.arrivalTime.formatted(Date.FormatStyle.dateTime.hour().minute())) that day.")
+                    )
+                    .foregroundStyle(Color.secondary)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
+            } header: {
+                legHeader(from: leg.origin, to: leg.destination)
             }
-            // a later page is rebuilt whenever the train before it changes, so
-            // this runs again once there's something to scroll to
-            .onAppear { scrollToNextSolution(in: solutions, after: leg.date, proxy: proxy) }
         }
         // the trains picked so far stay put while this page scrolls under them
         .safeAreaBar(edge: .top) {
             if page > 0 { pickedSoFar(beforePage: page) }
-        }
-        .overlay {
-            if let previous, solutions.isEmpty {
-                ContentUnavailableView(
-                    "No trains onward",
-                    systemImage: "moon.zzz",
-                    description: Text("Nothing leaves \(leg.origin) after \(previous.arrivalTime.formatted(Date.FormatStyle.dateTime.hour().minute())) that day.")
-                )
-                .foregroundStyle(Color.secondary)
-            }
         }
     }
 
@@ -951,26 +991,37 @@ struct AddTrainView: View {
         let picked = Array(legChoices.prefix(page))
         if let first = picked.first {
             let journey = picked.dropFirst().reduce(first) { $0.followed(by: $1) }
-            SolutionRow(
-                solution: journey,
-                isExpanded: pickedSoFarExpanded,
-                priceRank: nil,
-                onToggleExpanded: {
-                    HapticFeedback.select()
-                    withAnimation(.smooth) { pickedSoFarExpanded.toggle() }
+            VStack(spacing: 12) {
+                SolutionRow(
+                    solution: journey,
+                    isExpanded: pickedSoFarExpanded,
+                    priceRank: nil,
+                    onToggleExpanded: {
+                        HapticFeedback.select()
+                        withAnimation(.smooth) { pickedSoFarExpanded.toggle() }
+                    }
+                )
+                if pickedSoFarExpanded {
+                    Group {
+                        Divider()
+                        ForEach(journey.segments.indices, id: \.self) { index in
+                            SolutionLegRow(solution: journey, index: index)
+                        }
+                    }
+                    .transition(.opacity)
                 }
-            )
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
-                .contentShape(.rect(cornerRadius: 26))
-                .onTapGesture {
-                    guard !isSaving else { return }
-                    HapticFeedback.select()
-                    move(toPage: page - 1)
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+            .contentShape(.rect(cornerRadius: 26))
+            .onTapGesture {
+                guard !isSaving else { return }
+                HapticFeedback.select()
+                move(toPage: page - 1)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
         }
     }
 
@@ -979,18 +1030,15 @@ struct AddTrainView: View {
         solutionList(showsNoMatches: false, searchText: "") {
             ForEach(Array(journeyDays.enumerated()), id: \.element.id) { index, day in
                 Section {
-                    SolutionRow(
-                        solution: day,
-                        isExpanded: expandedDayIDs.contains(day.id),
-                        priceRank: nil,
-                        onToggleExpanded: { toggleDayExpanded(day) }
-                    )
-                    .contentShape(Rectangle())
-                    // tapping the journey lets it go, back to the last page's trains
-                    .onTapGesture {
-                        guard !isSaving else { return }
-                        HapticFeedback.select()
-                        reopenLastPage()
+                    ForEach(SolutionListRow.rows(of: [day]) { expandedDayIDs.contains($0.id) }) { row in
+                        // tapping the journey lets it go, back to the last page's trains
+                        solutionRow(
+                            row,
+                            isExpanded: expandedDayIDs.contains(day.id),
+                            priceRank: nil,
+                            onToggleExpanded: { toggleDayExpanded(day) },
+                            onSelect: reopenLastPage
+                        )
                     }
                 } header: {
                     Text(day.departureTime, format: .dateTime.weekday(.wide).day().month(.wide))
@@ -1015,34 +1063,58 @@ struct AddTrainView: View {
         station.split(separator: " ").first.map(String.init) ?? station
     }
 
-    private func solutionRow(
-        _ solution: Solution,
-        isSelected: Bool,
+    /// The solutions, each with its trains under it while it is open: rows of the list
+    /// themselves, so it makes room for them its own way and the solution stays as it is.
+    private func solutionRows(
+        _ solutions: [Solution],
         expandedID: UUID?,
-        rankedAmong others: [Solution]?,
+        selectedID: UUID?,
+        onSelect: @escaping (Solution) -> Void
+    ) -> some View {
+        ForEach(SolutionListRow.rows(of: solutions) { $0.id == expandedID }) { row in
+            solutionRow(
+                row,
+                isExpanded: row.solution.id == expandedID,
+                priceRank: priceRank(for: row.solution, among: solutions),
+                onToggleExpanded: { toggleExpanded(row.solution) },
+                onSelect: { onSelect(row.solution) }
+            )
+            .listRowBackground(row.solution.id == selectedID ? Color.accentColor.opacity(0.06) : nil)
+        }
+    }
+
+    private func solutionRow(
+        _ row: SolutionListRow,
+        isExpanded: Bool,
+        priceRank: SolutionPriceRank?,
+        onToggleExpanded: @escaping () -> Void,
         onSelect: @escaping () -> Void
     ) -> some View {
-        // while one solution is open the rest recede, so the legs on
-        // screen clearly belong to the row you opened
-        let isDimmed = expandedID != nil && expandedID != solution.id
+        // no line between two trains: there's the time to change instead
+        let hidesTop = row.leg ?? 0 > 0
+        let hidesBottom = row.leg.map { $0 < row.solution.segments.count - 1 } ?? false
 
-        return SolutionRow(
-            solution: solution,
-            isExpanded: expandedID == solution.id,
-            priceRank: others.flatMap { priceRank(for: solution, among: $0) },
-            onToggleExpanded: { toggleExpanded(solution) }
-        )
-        .opacity(isDimmed ? 0.4 : 1)
+        return VStack {
+            if let leg = row.leg {
+                SolutionLegRow(solution: row.solution, index: leg)
+            } else {
+                SolutionRow(
+                    solution: row.solution,
+                    isExpanded: isExpanded,
+                    priceRank: priceRank,
+                    onToggleExpanded: onToggleExpanded
+                )
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture {
             guard !isSaving else { return }
             HapticFeedback.select()
             onSelect()
         }
-        .listRowBackground(
-            isSelected ? Color.accentColor.opacity(isDimmed ? 0.03 : 0.06) : nil
-        )
-        .id(solution.id)
+        .listRowInsets(.top, hidesTop ? 0 : nil)
+        .listRowSeparator(hidesTop ? .hidden : .automatic, edges: .top)
+        .listRowSeparator(hidesBottom ? .hidden : .automatic, edges: .bottom)
     }
 
     private func solutionList<Content: View>(
@@ -1076,7 +1148,7 @@ struct AddTrainView: View {
     }
 
     /// Search, sort and filter, kept outside the pages so the bottom bar holds
-    /// still while the via carousel slides underneath it.
+    /// still while the pages slide underneath it.
     private func withSolutionTools(_ content: some View) -> some View {
         content
             .searchable(text: $solutionSearchText, prompt: "Search solutions")
@@ -1096,17 +1168,15 @@ struct AddTrainView: View {
             ForEach([SolutionSortField.duration, .price], id: \.self) { field in
                 Button {
                     HapticFeedback.select()
-                    withAnimation(.snappy) { cycleSort(field) }
+                    withAnimation(.smooth) { cycleSort(field) }
                 } label: {
-                    let isActive = solutionSort?.field == field
-                    Label {
-                        Text(field == .duration ? "Duration" : "Cost")
-                    } icon: {
-                        if let sort = solutionSort, sort.field == field {
-                            Image(systemName: sort.icon)
-                        }
+                    Text(field.title)
+                    if let sort = solutionSort, sort.field == field {
+                        Text(sort.title)
+                        Image.menuIcon(field.icon, color: .systemBlue)
+                    } else {
+                        Image(systemName: field.icon)
                     }
-                    .foregroundStyle(isActive ? Color.blue : Color.primary)
                 }
             }
 
@@ -1114,63 +1184,56 @@ struct AddTrainView: View {
                 ControlGroup {
                     Button(role: .destructive) {
                         HapticFeedback.select()
-                        withAnimation(.snappy) { solutionSort = nil }
+                        withAnimation(.smooth) { solutionSort = nil }
                     } label: {
                         Label("Clear order", systemImage: "trash")
                     }
                 }
             }
         } label: {
-            Image(systemName: solutionSort == nil ? "arrow.up.arrow.down" : "arrow.up.arrow.down.circle.fill")
+            Image(systemName: solutionSort?.field.selectedIcon ?? "arrow.up.arrow.down")
                 .font(solutionSort == nil ? .headline : .title2)
                 .foregroundStyle(solutionSort == nil ? Color.primary : Color.blue)
         }
     }
 
-    @ViewBuilder private var solutionFilterMenu: some View {
+    private var solutionFilterMenu: some View {
         let facets = solutionFacets
-        let currency = solutionsFetched.first?.currency ?? "\u{20AC}"
+        let filters = $solutionFilters.animation(.smooth)
 
-        Menu {
+        return Menu {
+            if !facets.priceLimits.isEmpty {
+                limitMenu(.price, limits: facets.priceLimits, selection: filters.maxPrice)
+            }
+            if !facets.durationLimits.isEmpty {
+                limitMenu(.duration, limits: facets.durationLimits, selection: filters.maxDuration)
+            }
             if facets.changeOptions.count > 1 {
                 Menu {
                     ForEach(facets.changeOptions, id: \.self) { option in
-                        filterButton(
-                            title: changeCountLabel(option),
-                            isOn: solutionFilters.changes.contains(option)
-                        ) {
-                            toggle(&solutionFilters.changes, option)
-                        }
+                        Toggle(changeCountLabel(option), isOn: filters.changes[contains: option])
                     }
                 } label: {
-                    Label("Changes", systemImage: "tram.fill")
-                        .foregroundStyle(solutionFilters.changes.isEmpty ? Color.primary : Color.blue)
+                    Text("Changes")
+                    if !solutionFilters.changes.isEmpty {
+                        Text(verbatim: solutionFilters.changes.sorted().map { $0 >= 3 ? "3+" : "\($0)" }.joined(separator: ", "))
+                    }
+                    filterIcon("tram.fill", isActive: !solutionFilters.changes.isEmpty)
+                }
+            }
+            if facets.hasHighSpeed {
+                Toggle(isOn: filters.isHighSpeedOnly) {
+                    Text("High-speed only")
+                    filterIcon("gauge.with.dots.needle.67percent", isActive: solutionFilters.isHighSpeedOnly)
                 }
             }
 
-            bucketMenu(
-                title: "Duration",
-                systemImage: "clock",
-                buckets: facets.durationBuckets,
-                selection: solutionFilters.durationBuckets,
-                label: { $0.durationLabel },
-                toggle: { toggle(&solutionFilters.durationBuckets, $0) }
-            )
-
-            bucketMenu(
-                title: "Cost",
-                systemImage: "eurosign",
-                buckets: facets.priceBuckets,
-                selection: solutionFilters.priceBuckets,
-                label: { $0.priceLabel(currency: currency) },
-                toggle: { toggle(&solutionFilters.priceBuckets, $0) }
-            )
-
+            // last, so it's on top of a menu that opens upwards
             if solutionFilters.isActive {
                 ControlGroup {
                     Button(role: .destructive) {
                         HapticFeedback.select()
-                        withAnimation(.snappy) { solutionFilters = SolutionFilters() }
+                        withAnimation(.smooth) { solutionFilters = SolutionFilters() }
                     } label: {
                         Label("Clear filters", systemImage: "trash")
                     }
@@ -1182,42 +1245,37 @@ struct AddTrainView: View {
                 .foregroundStyle(solutionFilters.isActive ? Color.blue : Color.primary)
         }
         .disabled(facets.isEmpty)
+        .accessibilityLabel("Filters")
     }
 
-    @ViewBuilder private func bucketMenu(
-        title: LocalizedStringKey,
-        systemImage: String,
-        buckets: [SolutionBucket],
-        selection: Set<Int>,
-        label: @escaping (SolutionBucket) -> LocalizedStringKey,
-        toggle: @escaping (Int) -> Void
-    ) -> some View {
-        if buckets.count > 1 {
-            Menu {
-                ForEach(buckets) { bucket in
-                    filterButton(title: label(bucket), isOn: selection.contains(bucket.id)) {
-                        toggle(bucket.id)
-                    }
+    /// The most a journey may cost or take, chosen from the values found.
+    private func limitMenu(_ field: SolutionSortField, limits: [Double], selection: Binding<Double?>) -> some View {
+        Menu {
+            Picker(field.title, selection: selection) {
+                Text("Any").tag(Double?.none)
+                ForEach(limits, id: \.self) { limit in
+                    Text("Up to \(limitText(limit, field))").tag(Double?.some(limit))
                 }
-            } label: {
-                Label(title, systemImage: systemImage)
-                    .foregroundStyle(selection.isEmpty ? Color.primary : Color.blue)
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            Text(field.title)
+            if let limit = selection.wrappedValue {
+                Text("Up to \(limitText(limit, field))")
+            }
+            filterIcon(field.icon, isActive: selection.wrappedValue != nil)
         }
     }
 
-    private func filterButton(title: LocalizedStringKey, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            HapticFeedback.select()
-            withAnimation(.snappy) { action() }
-        } label: {
-            Label {
-                Text(title)
-            } icon: {
-                if isOn { Image(systemName: "checkmark") }
-            }
-            .foregroundStyle(isOn ? Color.blue : Color.primary)
-        }
+    private func filterIcon(_ name: String, isActive: Bool) -> Image {
+        isActive ? .menuIcon(name, color: .systemBlue) : Image(systemName: name)
+    }
+
+    private func limitText(_ limit: Double, _ field: SolutionSortField) -> String {
+        field == .price
+            ? "\(activeSolutions.first?.currency ?? "\u{20AC}")\(Int(limit))"
+            : journeyDuration(minutes: Int(limit))
     }
 
     var chooseStopsView: some View {
@@ -1397,6 +1455,7 @@ struct AddTrainView: View {
                 if searchType == .number {
                     Task { await fetchTrains() }
                 } else {
+                    rememberSearch()
                     Task { await fetchSolutions() }
                 }
             } else {
@@ -1469,10 +1528,6 @@ struct AddTrainView: View {
         stepRequest = StepRequest(step: step)
     }
 
-    private func toggle(_ set: inout Set<Int>, _ value: Int) {
-        if set.contains(value) { set.remove(value) } else { set.insert(value) }
-    }
-
     /// ascending → descending → off
     private func cycleSort(_ field: SolutionSortField) {
         guard let current = solutionSort, current.field == field else {
@@ -1514,9 +1569,11 @@ struct AddTrainView: View {
     }
 
     private func move(toPage page: Int) {
-        pageStates[legPage] = liveListState
-        apply(pageStates[page] ?? SolutionListState())
         withAnimation(.snappy) {
+            // all at once: for a moment the page leaving would take the other's
+            // order and filters, and start afresh
+            pageStates[legPage] = liveListState
+            apply(pageStates[page] ?? SolutionListState())
             legPage = page
             // each page opens on the trains before it folded up
             pickedSoFarExpanded = false
@@ -1575,6 +1632,29 @@ struct AddTrainView: View {
         journeyDays = []
         pickedSoFarExpanded = false
         expandedSolutionID = nil
+    }
+
+    /// Keeps where the outbound starts and ends.
+    private func rememberSearch() {
+        let stations = trips[0].filter { !$0.code.isEmpty }
+        guard stations.count >= 2, let from = stations.first, let to = stations.last else { return }
+        let search = RecentSearch(
+            departure: StationSuggestion(name: from.name, code: from.code),
+            arrival: StationSuggestion(name: to.name, code: to.code)
+        )
+        recentSearches = RecentSearches.adding(search, to: recentSearches)
+    }
+
+    /// The same two stations again, on the day and time set above.
+    private func repeatSearch(_ search: RecentSearch) {
+        trips = [[search.departure, search.arrival].map { StationEntry(name: $0.name, code: $0.code) }]
+        nextButtonAction()
+    }
+
+    /// The same train again.
+    private func repeatNumber(_ number: String) {
+        trainNumber = number
+        nextButtonAction()
     }
 
     private var firstStationField: FocusField? {
@@ -1686,13 +1766,13 @@ struct AddTrainView: View {
         return SolutionPriceRank(position: (price - cheapest) / (priciest - cheapest))
     }
 
-    // on open, jump straight to the next departure from now so the user can catch it
-    /// Opens the list on the first train leaving at or after the time asked for.
-    private func scrollToNextSolution(in solutions: [Solution], after time: Date, proxy: ScrollViewProxy) {
-        guard let target = solutions.first(where: { $0.departureTime >= time }) else { return }
+    /// Opens the list on the first train leaving at or after the time asked for; in
+    /// another order the first one is what's looked for.
+    private func scrollToStart(of solutions: [Solution], sort: SolutionSort?, after time: Date, proxy: ScrollViewProxy) {
+        guard sort == nil, let target = solutions.first(where: { $0.departureTime >= time }) else { return }
 
         DispatchQueue.main.async {
-            proxy.scrollTo(target.id, anchor: .top)
+            proxy.scrollTo(SolutionListRow.ID(solution: target.id), anchor: .top)
         }
     }
 
@@ -1744,7 +1824,7 @@ struct AddTrainView: View {
         }
 
         guard !Task.isCancelled else { return }
-        let results = await TrenitaliaAPI().stationAutocomplete(name: query)
+        let results = await StationSearch.stations(matching: query)
 
         await MainActor.run {
             guard !Task.isCancelled else { return }
@@ -1792,7 +1872,7 @@ struct AddTrainView: View {
                 await MainActor.run { fetchState = .failure }
                 return
             }
-            let results = await Self.solutions(for: leg)
+            let results = await JourneyService.solutions(for: leg)
 
             await MainActor.run {
                 solutionsFetched = results
@@ -1805,7 +1885,7 @@ struct AddTrainView: View {
         // catchable once the train before them is picked
         let results = await withTaskGroup(of: (Int, [Solution]).self) { group in
             for (index, leg) in legs.enumerated() {
-                group.addTask { (index, await Self.solutions(for: leg)) }
+                group.addTask { (index, await JourneyService.solutions(for: leg)) }
             }
             var byIndex: [Int: [Solution]] = [:]
             for await (index, solutions) in group { byIndex[index] = solutions }
@@ -1819,24 +1899,6 @@ struct AddTrainView: View {
             legsFetched = results
             fetchState = results.contains(where: \.isEmpty) ? .failure : .success
         }
-    }
-
-    /// Trenitalia's journeys for one leg, with Italo's direct trains among them
-    /// when Italo serves both ends.
-    private static func solutions(for leg: JourneyLeg) async -> [Solution] {
-        async let trenitalia = TrenitaliaAPI().trainSolutions(
-            departureLocationId: leg.originCode,
-            arrivalLocationId: leg.destinationCode,
-            departureTime: leg.date
-        )
-        async let italo = ItaloAPI().trainSolutions(
-            origin: leg.origin,
-            departureLocationId: leg.originCode,
-            destination: leg.destination,
-            arrivalLocationId: leg.destinationCode,
-            departureTime: leg.date
-        )
-        return (await trenitalia + italo).sorted { $0.departureTime < $1.departureTime }
     }
 
     // saves the selected solution: each leg becomes its own train, so connected
@@ -1860,107 +1922,42 @@ struct AddTrainView: View {
         }
 
         await MainActor.run {
-            let journeyID = preparedSegments.count > 1 ? UUID() : nil
-            for prepared in preparedSegments {
-                saveSegment(prepared, journeyID: journeyID)
-            }
-            try? modelContext.save()
+            JourneyService.save(preparedSegments, in: viewContext)
+            try? viewContext.save()
             reloadWidgetTimelines()
             isSaving = false
         }
     }
 
-    private func saveSegment(_ prepared: PreparedSolutionSegment, journeyID: UUID?) {
-        let id = UUID()
-        let info = prepared.info
-        let dayOffset = prepared.dayOffset
-
-        func offsetDate(_ date: Date) -> Date {
-            if dayOffset == 0 { return date }
-            return Calendar.current.date(byAdding: .day, value: dayOffset, to: date) ?? date
-        }
-
-        let train = Train(
-            id: id,
-            logo: info["logo"] as? String ?? "",
-            number: info["number"] as? String ?? "",
-            identifier: info["identifier"] as? String ?? "",
-            provider: info["provider"] as? String ?? "",
-            last_update_time: offsetDate(info["last_update_time"] as? Date ?? Date()),
-            delay: dayOffset != 0 ? 0 : (info["delay"] as? Int ?? 0),
-            direction: info["direction"] as? String ?? "",
-            issue: info["issue"] as? String ?? "",
-            journeyID: journeyID
-        )
-        modelContext.insert(train)
-
-        let stops = info["stops"] as? [[String: Any]] ?? []
-        let names = stops.map { $0["name"] as? String ?? "" }
-        // lefrecce and viaggiatreno don't always name a station alike ("Firenze
-        // S. M. Novella" against "Firenze Santa Maria Novella"), so a stop the name
-        // can't find is the one the train leaves, or reaches, at the searched time
-        func index(of time: Date, _ key: String) -> Int? {
-            stops.firstIndex { stop in
-                guard let scheduled = stop[key] as? Date else { return false }
-                return abs(offsetDate(scheduled).timeIntervalSince(time)) < 60
-            }
-        }
-        let fromIdx = names.firstIndex(of: prepared.fromStation) ?? index(of: prepared.departureTime, "dep_time_id")
-        let toIdx = names.firstIndex(of: prepared.toStation) ?? index(of: prepared.arrivalTime, "arr_time_id")
-
-        for (i, stop) in stops.enumerated() {
-            // mark only the stops on the ridden segment (origin → destination) as selected
-            let is_selected: Bool = {
-                guard let f = fromIdx, let t = toIdx else { return false }
-                return i >= f && i <= t
-            }()
-
-            let stopToAdd = Stop(
-                id: id,
-                name: stop["name"] as? String ?? "",
-                platform: stop["platform"] as? String ?? "",
-                weather: stop["weather"] as? String ?? "",
-                is_selected: is_selected,
-                status: dayOffset != 0 ? 0 : (stop["status"] as? Int ?? 0),
-                is_completed: dayOffset != 0 ? false : (stop["is_completed"] as? Bool ?? false),
-                is_in_station: dayOffset != 0 ? false : (stop["is_in_station"] as? Bool ?? false),
-                dep_delay: dayOffset != 0 ? 0 : (stop["dep_delay"] as? Int ?? 0),
-                arr_delay: dayOffset != 0 ? 0 : (stop["arr_delay"] as? Int ?? 0),
-                dep_time_id: offsetDate(stop["dep_time_id"] as? Date ?? .distantPast),
-                arr_time_id: offsetDate(stop["arr_time_id"] as? Date ?? .distantPast),
-                dep_time_eff: dayOffset != 0 ? offsetDate(stop["dep_time_id"] as? Date ?? .distantPast) : offsetDate(stop["dep_time_eff"] as? Date ?? .distantPast),
-                arr_time_eff: dayOffset != 0 ? offsetDate(stop["arr_time_id"] as? Date ?? .distantPast) : offsetDate(stop["arr_time_eff"] as? Date ?? .distantPast),
-                ref_time: offsetDate(stop["ref_time"] as? Date ?? .distantPast)
-            )
-            modelContext.insert(stopToAdd)
-        }
-    }
-
     private func fetchTrains() async {
         fetchState = .fetching
+        let number = trainNumber
         
         Task {
             /// fetch from both providers
-            var results = await fetchCommonTrainList(number : trainNumber)
+            var results = await fetchCommonTrainList(number : number)
 
             // Italo's live feed has a train only shortly before it leaves; a run
             // further ahead is read from its booking timetable
-            if trainNumber.count == 4,
+            if number.count == 4,
                !results.contains(where: { $0["provider"] as? String == "italo" }),
-               let scheduled = await ItaloAPI.scheduledInfo(number: trainNumber, on: dateSelected) {
+               let scheduled = await ItaloAPI.scheduledInfo(number: number, on: dateSelected) {
                 results.append(scheduled)
             }
             
+            /// another number was searched meanwhile
+            guard number == trainNumber else { return }
+
             /// assign results to variables
-            for result in results {
-                trainsFetched[UUID()] = result
-            }
+            trainsFetched = Dictionary(uniqueKeysWithValues: results.map { (UUID(), $0) })
             
             /// define fetching status again
             await MainActor.run {
                 if trainsFetched.isEmpty {
                     fetchState = .failure
                 } else {
+                    // only a number that exists is worth keeping
+                    recentNumbers = RecentSearches.adding(number, to: recentNumbers)
                     fetchState = .success
                 }
             }
@@ -2064,7 +2061,7 @@ struct AddTrainView: View {
             direction: direction,
             issue: issue
         )
-        modelContext.insert(trainToAdd)
+        viewContext.insert(trainToAdd)
         
         var addedStops: [Stop] = []
 
@@ -2073,7 +2070,6 @@ struct AddTrainView: View {
             /// fetch details
             let name = stop["name"] as? String ?? ""
             let platform = stop["platform"] as? String ?? ""
-            let weather = stop["weather"] as? String ?? ""
             
             let is_selected = stopsSelected.contains(where: { $0["name"] as? String == name })
             let status = stop["status"] as? Int ?? 0
@@ -2101,7 +2097,7 @@ struct AddTrainView: View {
                 id: id,
                 name: name,
                 platform: platform,
-                weather: weather,
+                weather: "",
                 is_selected: is_selected,
                 status: status,
                 is_completed: is_completed,
@@ -2114,11 +2110,11 @@ struct AddTrainView: View {
                 arr_time_eff: arr_time_eff,
                 ref_time: ref_time
             )
-            modelContext.insert(stopToAdd)
+            viewContext.insert(stopToAdd)
             addedStops.append(stopToAdd)
         }
         
-        try? modelContext.save()
+        try? viewContext.save()
         
         // MARK: - calendar sync
         if let profile = profiles.primary, profile.calendarSettings.autoSyncToCalendar {
@@ -2175,18 +2171,16 @@ extension AddTrainView {
 }
 
 #Preview("Add Train View") {
-    let container = try! ModelContainer(for: Schema([Train.self, Stop.self]), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    let container = AppStore.makeInMemoryContainer()
     
     return Color(uiColor: .systemBackground)
         .sheet(isPresented: .constant(true)) {
             AddTrainView(previewView: .addTrain)
-                .modelContainer(container)
+                .environment(\.managedObjectContext, container.viewContext)
         }
 }
 
 #Preview("Choose Stops View") {
-    let schema = Schema([Train.self, Stop.self])
-    let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
     
     let start = Date()
     let mockStops: [[String: Any]] = [
@@ -2203,27 +2197,21 @@ extension AddTrainView {
         ["name": "Salerno", "ref_time": start.addingTimeInterval(23400)]                // +6.5 hours
     ]
     
-    do {
-        let container = try ModelContainer(for: schema, configurations: modelConfiguration)
-        
-        return Color(uiColor: .systemBackground)
-            .sheet(isPresented: .constant(true)) {
-                AddTrainView(
-                    previewView: .chooseStops,
-                    stopsFetched: mockStops,
-                    stopsSelected: [mockStops[0], mockStops[1]]
-                )
-                .modelContainer(container)
-            }
-        
-    } catch {
-        return ContentUnavailableView("SwiftData Error", systemImage: "xmark.octagon", description: Text(error.localizedDescription))
-            .foregroundStyle(Color.red)
-    }
+    let container = AppStore.makeInMemoryContainer()
+
+    return Color(uiColor: .systemBackground)
+        .sheet(isPresented: .constant(true)) {
+            AddTrainView(
+                previewView: .chooseStops,
+                stopsFetched: mockStops,
+                stopsSelected: [mockStops[0], mockStops[1]]
+            )
+            .environment(\.managedObjectContext, container.viewContext)
+        }
 }
 
 #Preview("Choose Train - number search") {
-    let container = try! ModelContainer(for: Schema([Train.self, Stop.self, Favorite.self]), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    let container = AppStore.makeInMemoryContainer()
 
     let start = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date())!
 
@@ -2255,12 +2243,12 @@ extension AddTrainView {
                 fetching: .success,
                 trainsFetched: trainsFetched
             )
-            .modelContainer(container)
+            .environment(\.managedObjectContext, container.viewContext)
         }
 }
 
 #Preview("Choose Train - stations search") {
-    let container = try! ModelContainer(for: Schema([Train.self, Stop.self, Favorite.self]), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    let container = AppStore.makeInMemoryContainer()
 
     let solutionsFetched = PreviewMockData.chooseTrainSolutions()
 
@@ -2272,7 +2260,7 @@ extension AddTrainView {
                 fetching: .success,
                 solutionsFetched: solutionsFetched
             )
-            .modelContainer(container)
+            .environment(\.managedObjectContext, container.viewContext)
         }
         .environment(\.locale, Locale(identifier: "it"))
 }

@@ -3,7 +3,7 @@ import Foundation
 /// Turns what is in the store into the plain values the Live Activity is mapped from.
 ///
 /// The one place that knows both sides, so `TrainActivityState.resolve` never has to
-/// meet a SwiftData model.
+/// meet a stored model.
 extension TrainJourney {
     @MainActor
     init(train: Train, stops: [Stop]) {

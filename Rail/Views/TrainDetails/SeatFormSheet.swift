@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import PhotosUI
 import WidgetKit
 
@@ -15,7 +15,7 @@ struct SeatFormSheet: View {
     // MARK: - Properties
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.managedObjectContext) private var viewContext
 
     let train: Train
     let seatToEdit: Seat?
@@ -204,7 +204,7 @@ struct SeatFormSheet: View {
                     // The default insets are wider on the sides than top and bottom,
                     // which threw off the white square's own even padding. Equal on
                     // every side keeps it symmetric.
-                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: QRCodeCard.padding, leading: QRCodeCard.padding, bottom: QRCodeCard.padding, trailing: QRCodeCard.padding))
                 } header: {
                     Text("QR Code")
                 } footer: {
@@ -281,20 +281,7 @@ struct SeatFormSheet: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 160)
             } else if let previewImage {
-                Image(uiImage: previewImage)
-                    .resizable()
-                    .interpolation(.none)
-                    .scaledToFit()
-                    // A single pass — proposed width in, padding subtracted, square
-                    // image fit into what's left — so the white margin this leaves
-                    // is the same 16pt on every side rather than whatever the two
-                    // stacked frames before and after the padding happened to leave.
-                    .padding(16)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.white)
-                    // follows the list row's own curve inset by the padding above,
-                    // instead of a fixed radius that never lined up with it
-                    .clipShape(ConcentricRectangle(corners: .concentric(minimum: .fixed(20)), isUniform: true))
+                QRCodeCard(image: previewImage)
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: "photo.on.rectangle.angled")
@@ -330,10 +317,10 @@ struct SeatFormSheet: View {
                 number: formattedNumber,
                 image: qrImageData
             )
-            modelContext.insert(newSeat)
+            viewContext.insert(newSeat)
         }
 
-        try? modelContext.save()
+        try? viewContext.save()
         WidgetCenter.shared.reloadAllTimelines()
         dismiss()
     }

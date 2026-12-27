@@ -1,16 +1,15 @@
 import Foundation
 
-struct ConnectionRowItem {
+nonisolated struct ConnectionRowItem {
     let durationString: String
     let totalMinutes: Int
     let connectionStatus: ConnectionStatus
     let station: String
-    let weather: String
     let index: Int
     let total: Int
 }
 
-struct TrainRowItem: Identifiable {
+nonisolated struct TrainRowItem: Identifiable {
     let id: UUID
     let train: Train
     let trainStops: [Stop]
@@ -20,7 +19,7 @@ struct TrainRowItem: Identifiable {
     let connection: ConnectionRowItem?
 }
 
-enum TrainListBuilder {
+nonisolated enum TrainListBuilder {
     static func todayItems(trains: [Train], stops: [Stop], now: Date = Date()) -> [TrainRowItem] {
         let calendar = Calendar.current
         let stopsByTrain = Dictionary(grouping: stops, by: \.id)
@@ -75,7 +74,6 @@ enum TrainListBuilder {
                     totalMinutes: totalMinutes,
                     connectionStatus: ConnectionStatus(minutes: totalMinutes),
                     station: summary.last.name,
-                    weather: summary.last.weather,
                     index: connectionCounter,
                     total: totalConnections
                 )
@@ -97,7 +95,9 @@ enum TrainListBuilder {
         let calendar = Calendar.current
         let stopsByTrain = Dictionary(grouping: stops, by: \.id)
 
+        // a train someone else shared was never taken by this person
         let pastTrains = trains
+            .filter { !$0.isJoined }
             .filter { train in
                 guard let trainStops = stopsByTrain[train.id] else { return false }
                 let sortedStops = trainStops.sorted(by: { $0.ref_time < $1.ref_time })
@@ -171,7 +171,9 @@ enum TrainListBuilder {
         stopsByTrain: [UUID: [Stop]]
     ) -> Bool {
         guard sourceIndex >= 0, sourceIndex < trains.count,
-              targetIndex >= 0, targetIndex < trains.count else {
+              targetIndex >= 0, targetIndex < trains.count,
+              // no change from one's own train to someone else's
+              trains[sourceIndex].isJoined == trains[targetIndex].isJoined else {
             return false
         }
 

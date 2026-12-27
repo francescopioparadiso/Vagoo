@@ -1,13 +1,13 @@
 latitude,longitude,name
 45.355199,11.811533,abano terme
 45.895864,9.335175,abbadia lariana
-40.128801,8.817733,abbasanta
-45.710544,8.906898,abbiate guazzone
+40.126753,8.816012,abbasanta
+45.701895,8.918618,abbiate guazzone
 45.397360,8.920636,abbiategrasso
 36.996592,14.42545,acate
 42.175994,13.711345,acciano
-40.939066,14.372243,acerra
-37.600514,15.163697,acireale
+40.939900,14.372700,acerra
+37.595706,15.161757,acireale
 41.794294,12.616449,acqua acetosa
 40.035527,15.671846,acquafredda
 45.172102,9.888456,acquanegra cremonese|acquanegra crem.
@@ -16,20 +16,20 @@ latitude,longitude,name
 37.570572, 13.674595,acquaviva casteltermini
 40.892806,16.839826,acquaviva delle fonti|acquaviva
 38.058459,14.587597,acquedolci-s.fratello|acquedolci s.f.
-44.67407,8.474482,acqui terme
+44.672350,8.473500,acqui terme
 39.441389,16.245177,acri bisignano luzzi|acri bisignano
 45.06058,12.054228,adria
-38.053759,16.144283,africo nuovo
+38.052600,16.143997,africo nuovo
 44.786108,8.267723,agliano castelnuovo calcea|agliano c.c.
 37.305203,15.077155,agnone di s.|agnone s.
 45.472555, 8.579343,agognate
 37.319148,13.588094,agrigento bassa
 37.309051,13.584412,agrigento centrale|agrigento centr.
 40.351521,15.002053,agropoli castellabate|agropoli
-42.065101,13.585772,aielli
+42.062110,13.581195,aielli
 44.928093,7.483536,airasca
-43.870494,7.552757,airole
-45.754086,9.422066,airuno
+43.871350,7.555207,airole
+45.755556,9.422222,airuno
 45.758926,10.995903,ala
 42.287185,14.019595,alanno
 45.90229,11.944546,alano fener valdobbiadene|alano fener val.
@@ -37,7 +37,7 @@ latitude,longitude,name
 44.697713,8.030629,alba
 42.83438,13.91733,alba adriatica nereto contr.|alba adriatica|alba adriatica-nereto-controguerra
 43.345686,12.986501,albacina
-45.404488, 8.959022,albairate-vermezzo
+45.404444,8.957500,albairate-vermezzo
 40.574707,16.021247,albano di lucania|albano lucania
 41.72632,12.658056,albano laziale
 45.682744,9.768027,albano s.alessandro|albano s.aless.
@@ -46,7 +46,7 @@ latitude,longitude,name
 45.777371,9.073461,albate camerlata|albate-camerlata
 45.777391,9.095752,albate-trecallo
 44.04722,8.221663,albenga
-42.634158,11.1352,alberese
+42.639345,11.134270,alberese
 42.502165,11.21134,albinia
 44.33469,8.512092,albisola
 45.724117,8.80621,albizzate solbiate arno|albizzate s.a.
@@ -58,13 +58,13 @@ latitude,longitude,name
 44.909091,8.606498,alessandria
 41.738222,14.044662,alfedena-scontrone|alfedena-scontr
 44.512364,12.039155,alfonsine
-38.013952,15.435184,ali` terme|ali' terme
+38.005194,15.423519,ali` terme|ali' terme
 44.722636,8.440076,alice belcolle
 42.78502,12.035236,allerona-castel viscardo|allerona
 45.091077,7.523745,alpignano
 40.837666,16.551739,altamura
 44.336169,8.332753,altare
-41.015265,14.782833,altavilla irpina
+41.015087,14.784911,altavilla irpina
 38.048392,13.554421,altavilla m.|altavilla
 38.048341, 13.554408,altavilla milicia
 45.511805,11.454702,altavilla tavernelle|altavilla tav.
@@ -74,35 +74,35 @@ latitude,longitude,name
 45.722163,9.550444,ambivere mapello
 41.518025,15.732569,amendola
 39.933731,16.60308,amendolara oriolo|amendolara or.
-41.173509,14.470759,amorosi melizzano|amorosi mel.
+41.192836,14.479285,amorosi melizzano|amorosi mel.
 41.71037,13.09597,anagni-fiuggi
 43.607734,13.497665,ancona
-43.619445,13.50911,ancona marittima|ancona mar.|ancona
+43.617500,13.507300,ancona marittima|ancona mar.|ancona
 43.609936,13.455777,ancona torrette|ancona
 45.565249,11.567865,anconetta
 43.960129,8.138565,andora
 40.746404,14.575366,angri
-42.068133,12.304978,anguillara
+42.067217,12.293334,anguillara
 37.925426, 15.748300,anna'|anná di melito di porto salvo
 45.774904,12.680334,annone veneto
-43.492482,10.328827,antignano
-42.415393,13.076193,antrodoco borgo velino|antrodoco b.v.
-42.409844,13.07096,antrodoco centro
+43.495432,10.329227,antignano
+42.410000,13.070900,antrodoco borgo velino|antrodoco b.v.
+42.415400,13.076300,antrodoco centro
 42.017261,13.835618,anversa-villalago-scanno|anversa v. s.
 45.764965,9.202676,anzano del parco
-41.4532,12.633205,anzio
+41.452199,12.629217,anzio
 41.459893,12.617442,anzio colonia
 44.550826,11.197119,anzola|anzola dell'emilia
 45.73407,7.322424,aosta
-45.732938,7.303076,aosta istituto
-45.733294,7.297371,aosta viale europa|aosta v.europa
+45.731600,7.306320,aosta istituto
+45.732600,7.296130,aosta viale europa|aosta v.europa
 41.140927,14.918733,apice s.arcangelo bonito|apice s.a.b.
-41.909342,12.43838,appiano
-41.77664,15.387809,apricena
+41.911908,12.438885,appiano
+41.778600,15.382200,apricena
 41.592386,12.639126,aprilia
-40.940252,15.541249,aquilonia
+40.941960,15.541280,aquilonia
 37.381097,13.636837,aragona caldare
-43.294393,11.406225,arbia|barbiano
+43.294393,11.406225,arbia
 40.677263,15.623814,arbostella
 45.577162,9.606652,arcene
 41.583695,13.571848,arce
@@ -114,12 +114,12 @@ latitude,longitude,name
 38.175698,16.207311,ardore
 45.082065,9.360394,arena po
 44.403089,8.678322,arenzano
-43.461725,11.874189,arezzo
+43.460955,11.875495,arezzo
 43.470908, 11.867669,arezzo casello 1|arezzo-casello 1
-44.616867,11.841267,argenta|orbetello-monte argentario
+44.616867,11.841267,argenta
 41.181883,15.117508,ariano irpino
 45.755392,8.559075,arona
-45.577948,9.272646,arosio
+45.718315,9.210134,arosio
 41.648296,13.59959,arpino
 45.006465,11.748518,arqua`|arqua'
 44.692533,8.885342,arquata scrivia
@@ -142,8 +142,8 @@ latitude,longitude,name
 42.518054,12.294761,attigliano
 42.518070,12.294738,attigliano-bomarzo
 37.24334,15.218628,augusta
-40.534934,15.426706,auletta
-44.210555,9.970015,aulla lunigiana
+40.536520,15.426840,auletta
+44.218897,9.976763,aulla lunigiana
 44.209662,9.970632,aulla|aulla lunigiana
 45.753943,13.687706,aurisina
 40.921612,14.820586,avellino
@@ -159,7 +159,7 @@ latitude,longitude,name
 43.385641,11.273056,badesse
 45.094439,11.484722,badia polesine
 38.572268,16.567646,badolato
-44.650884,10.919266,baggiovara
+44.599360,10.862050,baggiovara
 38.089905,13.507215,bagheria
 44.412138,11.969398,bagnacavallo
 38.282695,15.800327,bagnara
@@ -170,7 +170,7 @@ latitude,longitude,name
 40.819444,14.166694,bagnoli agnano terme|bagnoli agnano t
 40.83917,15.06324,bagnoli irpino
 45.428532,10.183617,bagnolo mella
-42.726238,12.663615,baiano di spoleto|baiano di s.|spoleto
+42.726238,12.663615,baiano di spoleto|baiano di s.
 45.265905, 7.518968,balangero
 44.899204,8.091198,baldichieri|baldichieri-tigliole
 45.846953, 9.004586,balerna
@@ -178,7 +178,7 @@ latitude,longitude,name
 41.809427,13.556546,balsorano
 40.649993,15.495304,balvano r.
 40.649740, 15.495102,balvano ricigliano
-45.173985,8.402174,balzola
+45.174061,8.400792,balzola
 44.722075,7.819452,bandito
 40.695213,15.569206,baragiano
 40.694916, 15.569802,baragiano-ruoti
@@ -186,35 +186,35 @@ latitude,longitude,name
 45.835408,8.750422,barasso|barasso-comerio
 43.499200, 11.111259,barberino di val d'elsa|barberino val d'elsa
 43.499326,11.111272,barberino val d`elsa
-45.07263,9.204165,barbianello
+45.072400,9.205570,barbianello
 44.387263,11.878086,barbiano
-39.203024,8.501702,barbusi
+39.213333,8.505833,barbusi
 38.14918,15.212499,barcellona|barcellona-castroreale
-45.837941,9.404936,barco
+44.690422,10.493069,barco
 45.076447,6.709959,bardonecchia
 44.068114,10.451938,barga gallicano|barga-gallicano
 41.11774,16.869601,bari centrale|bari c.le
 41.043901,16.847165,bari loseto
 41.151583,16.766902,bari palese macchie|bari palese m.
 41.123916,16.837018,bari parco nord
-41.111822,16.914736,bari parco sud
+41.114300,16.898100,bari parco sud
 41.159653,16.746324,bari s. spirito|bari s.spirito
 41.105467,16.830255,bari s.andrea
-41.093779,16.950084,bari s.giorgio
+41.097670,16.949570,bari s.giorgio
 41.073107,16.851547,bari santa rita|bari s.rita
-41.082637,16.995772,bari torre a mare|ba torre a mare
+41.083000,16.994400,bari torre a mare|ba torre a mare
 41.111709,16.915207,bari torre quetta
 41.104128,16.822674,bari villaggio del lavoratore
-41.128281,16.825944,bari zona industriale
+41.129277,16.823389,bari zona industriale
 45.060889,11.995348,baricetta
 40.943044,15.670959,barile
 41.315227,16.278867,barletta
-40.743779,14.77224,baronissi
+40.745863,14.772595,baronissi
 42.68685,12.203496,baschi-montecchio|baschi montecc.
 46.012737,13.109233,basiliano
 45.766697,11.741525,bassano del grappa|bassano del gr.
-42.212444,12.152302,bassano romano|romano
-42.702211, 9.447875,bastia
+42.212444,12.152302,bassano romano
+43.071559,12.546786,bastia
 45.291475,11.77838,battaglia terme
 40.605789,14.98324,battipaglia
 40.020722,8.687123,bauladu milis
@@ -233,13 +233,13 @@ latitude,longitude,name
 44.150249,12.461168,bellaria
 40.517077,17.176892,bellavista
 45.566681,8.627652,bellinzago
-44.979286,9.206788,bellinzona
+46.195430,9.029529,bellinzona
 43.520379,12.823977,bellisio solfare
 46.141594,12.209703,belluno
 39.164427,16.064515,belmonte calabro|belmonte
-39.616549,15.853039,belvedere marittimo|belvedere m.
+39.617629,15.852677,belvedere marittimo|belvedere m.
 41.141901,14.769998,benevento
-41.136834,14.777662,benevento arco traiano|bn arco traiano
+41.134555,14.779933,benevento arco traiano|bn arco traiano
 41.123564,14.784315,benevento porta rufina|bn porta rufina
 44.555912,9.931759,berceto
 40.772052,9.181312,berchidda
@@ -251,17 +251,17 @@ latitude,longitude,name
 45.842188,8.662997,besozzo
 46.068341,8.289627,beura cardezza
 43.825303,7.579157,bevera
-45.230145,11.398643,bevilacqua
+45.230400,11.396800,bevilacqua
 44.086359,10.948257,biagioni lagacci
 38.089072,16.153348,bianco
 45.309488,8.115523,bianze`|bianze'
 46.179383,10.112507,bianzone
 46.352606,8.973929,biasca
 45.632209,9.298408,biassono-lesmo parco|biassono-lesmo p
-44.658758,10.468324,bibbiano
+44.664051,10.469238,bibbiano
 43.693292, 11.809701,bibbiena
 43.685827, 11.825739,bibbiena corsalone
-44.809941,7.285727,bibiana
+44.809700,7.287146,bibiana
 37.460617,15.044594,bicocca
 45.568084,8.066787,biella chiavazza
 45.557334,8.067541,biella s.paolo
@@ -270,22 +270,22 @@ latitude,longitude,name
 41.235445,16.499484,bisceglie
 44.659256,8.372057,bistagno
 45.870658,8.887544,bisuschio viggiu
-41.041481,16.74053,bitetto palo del colle|bitetto
+41.045695,16.743603,bitetto palo del colle|bitetto
 41.043896,16.833041,bitritto
 46.007733,13.247325,bivio cargnacco
 45.201871,7.932861,bivio castelrosso|biv. castelrosso
 45.754253,13.655777,bivio d`aurisina|bivio d'aurisina
 44.414078,7.546234,bivio madonna dell`olmo|biv. m. olmo
-43.661224,10.369478,bivio mortellini|orte
+43.661224,10.369478,bivio mortellini
 39.346697,16.046631,bivio pantani|biv. pantani
 40.742888,14.682744,bivio s.lucia (na)|biv. s.lucia 123
 45.81393,13.526626,bivio san polo
 45.338661,8.441797,bivio sesia|biv. sesia
 39.381416,16.222002,bivio settimo|biv. settimo
-41.527485,13.547101,bivio/p.c. sgurgola|biv/pc sgurgola|sgurgola
+41.527485,13.547101,bivio/p.c. sgurgola|biv/pc sgurgola
 44.074771,10.015803,bivio/pc arcola|biv/pc arcola
-45.882784,10.179412,boario terme|darfo - corna|darfo-corna
-40.732794,14.471878,boccia al mauro
+45.884316,10.181162,boario terme|darfo - corna|darfo-corna
+40.789160,14.500680,boccia al mauro
 44.379207,9.066042,bogliasco
 41.487883,14.474551,boiano
 43.244664,10.550548,bolgheri
@@ -297,13 +297,13 @@ latitude,longitude,name
 44.512742,11.368809,bologna fiere
 44.490404,11.274884,bologna interporto|bo interporto
 44.482284,11.376271,bologna mazzini|bo. mazzini
-44.510244,11.320029,bologna ravone|bo ravone
+44.506900,11.326900,bologna ravone|bo ravone
 44.462657,11.372967,bologna s.ruffillo|bo s.ruffillo
 44.496366, 11.372820,bologna s.vitale
 44.496366,11.37282,bologna san vitale
 46.496346,11.358556,bolzano
-45.759357,8.440754,bolzano novarese|bolzano
-46.472617,11.33334,bolzano sud|bolzano
+45.759357,8.440754,bolzano novarese
+46.473520,11.326441,bolzano sud|bolzano
 44.184867,9.582673,bonassola
 44.901721,11.411124,bondeno
 41.710522,14.860799,bonefro s.croce
@@ -331,16 +331,16 @@ latitude,longitude,name
 45.691943,8.602483,borgo ticino
 44.486522,9.781489,borgo val di taro|borgo val taro
 46.051182,11.453967,borgo valsugana centro|borgo valsugana
-46.05224,11.462119,borgo valsugana est|borgo valsug. e.
+46.052200,11.464000,borgo valsugana est|borgo valsug. e.
 45.359252,8.461474,borgo vercelli|vercelli
 45.141273, 10.766058,borgochiesanuova
-45.050328,10.752388,borgoforte|orte
+45.050328,10.752388,borgoforte
 45.514775,7.854612,borgofranco
 45.403856,9.27111,borgolombardo
 45.701054,8.468093,borgomanero
 45.622245,10.020042,borgonato - adro|borgonato-adro
 45.123191,7.236037,borgone
-43.891455,11.075482,borgonuovo
+44.443671,11.275122,borgonuovo
 44.835999,8.538182,borgoratto
 45.716798,8.28239,borgosesia
 45.590595,10.032942,bornato - calino|bornato-calino
@@ -361,21 +361,21 @@ latitude,longitude,name
 44.371679,8.304473,bragno
 37.965475,16.103301,brancaleone
 45.178915,7.841218,brandizzo
-44.693556,7.848643,bra|brancaleone|milano lambrate
-43.890267,7.530915,breil sur roya
+44.693556,7.848643,bra
+43.944039,7.516328,breil sur roya
 45.754044,9.183312,brenna-alzate
-47.004117,11.505711,brennero
-45.955509,10.309131,breno
+47.001944,11.505000,brennero
+45.959148,10.305746,breno
 45.532315,10.212828,brescia|brescia borgo san giovanni|brescia violino
 45.072739,9.137038,bressana argine
 45.086298,9.110602,bressana bottarone|bressana bott.
 46.710088,11.649677,bressanone
 38.725447,16.025765,briatico
-44.824336,7.307513,bricherasio
+44.825648,7.308368,bricherasio
 40.634339,17.938978,brindisi
 40.589219, 17.848105,brindisi cittadella della ricerca
-40.611991,15.955795,brindisi di montagna|brindisi di mont|brindisi
-40.633543,17.94863,brindisi marittima|brindisi maritt.|brindisi
+40.611991,15.955795,brindisi di montagna|brindisi di mont
+40.639224,17.949015,brindisi marittima|brindisi maritt.|brindisi
 40.628439, 17.914810,brindisi perrino
 45.538568,8.479541,briona
 44.220565,11.769757,brisighella
@@ -394,7 +394,7 @@ latitude,longitude,name
 43.480478,11.617609,bucine
 46.031464,12.537637,budoia polcenigo
 44.533457,11.528652,budrio
-42.031166,13.862082,bugnara
+42.031647,13.863285,bugnara
 43.135503,11.483773,buonconvento
 37.972052,13.816408,buonfornello
 45.47179,8.2667,buronzo
@@ -411,7 +411,7 @@ latitude,longitude,name
 45.338787,10.988059,buttapietra
 46.012664,13.329039,buttrio
 44.502762,11.435641,ca' dell'orbo
-44.117925,9.857449,ca` di boschetti|ca'di boschetti
+44.118300,9.864010,ca` di boschetti|ca'di boschetti
 45.676448, 9.168991,cabiate
 46.152455,8.941852,cadenazzo
 44.967283,9.853181,cadeo
@@ -435,9 +435,9 @@ latitude,longitude,name
 43.856429,11.14537,calenzano
 40.884932,15.427962,calitri pescopagano|calitri pescop.
 45.937314, 11.095028,calliano
-45.801619,9.42698,calolziocorte olginate|calolziocorte o.|orte
+45.801619,9.42698,calolziocorte olginate|calolziocorte o.
 39.579022,16.819361,calopezzati
-37.225276,14.521165,caltagirone
+37.228886,14.528035,caltagirone
 37.48829,14.057396,caltanissetta centrale|caltanissetta c.
 37.536296,14.056902,caltanissetta xirbi|caltanissetta x.
 45.519167,8.591602,caltignaga
@@ -446,8 +446,8 @@ latitude,longitude,name
 45.346572,10.349411,calvisano
 43.912176,10.24765,camaiore lido capezzano|camaiore lido c.
 44.966491,7.773225,cambiano santena
-43.631183,10.958997,cambiano|cambiano santena
-43.52799,13.519874,camerano aspio
+43.631183,10.958997,cambiano
+43.529653,13.520676,camerano aspio
 37.653759,13.673791,cammarata s.giovanni gemini|cammarata s.g.g.
 45.668425,9.133451,camnago-lentate
 44.348023, 9.156674,camogli s.fruttuoso|camogli san fruttuoso|camogli-san fruttuoso
@@ -480,7 +480,7 @@ latitude,longitude,name
 44.787527,11.143587,camposanto
 43.261104,11.971245,camucia cortona
 41.710587,12.621758,cancelliera
-40.993063,14.418877,cancello
+40.994323,14.419215,cancello
 41.063369,14.02901,cancello arnone
 41.151439,15.533163,candela
 41.151166, 15.533233,candela-s.agata di puglia|candela-sant'agata di puglia
@@ -491,7 +491,7 @@ latitude,longitude,name
 44.961155,7.598973,candiolo
 45.977489,8.419715,candoglia ornavasso|candoglia ornav.
 45.569235,8.926593,canegrate
-44.716716,8.294544,canelli
+44.714796,8.288538,canelli
 42.391578,13.029159,canetra
 37.359879,13.855395,canicatti`|canicatti'
 40.716116,8.526395,caniga
@@ -502,14 +502,14 @@ latitude,longitude,name
 37.54711,15.129698,cannizzaro
 41.218556,16.053906,canosa di puglia
 44.864787,8.551357,cantalupo
-41.5174,14.6671,cantalupo del sannio|cantalupo del s.
+41.531500,14.394200,cantalupo del sannio|cantalupo del s.
 45.838001,8.907547,cantello gaggiolo
 45.716236,9.099284,cantu`- cermenate|cantu'-cermenate
 45.752316,9.130321,cantu`|cantu'
 45.848767,9.270128,canzo|canzo-asso
 45.042048,9.868157,caorso
-40.454518,15.013551,capaccio roccadaspide|capaccio|capaccio roccadaspide
-38.171794,13.232398,capaci
+40.455506,15.013444,capaccio roccadaspide|capaccio|capaccio roccadaspide
+38.176950,13.238483,capaci
 42.407974,11.370982,capalbio
 41.830713,12.568884,capannelle
 41.97051,13.399276,capistrello
@@ -535,14 +535,14 @@ latitude,longitude,name
 39.496884,16.952018,cariati
 45.697094,9.107188,carimate
 38.147696,13.186624,carini
-38.16149,13.219641,carini torre ciachea|carini torre c.
+38.163498,13.218192,carini torre ciachea|carini torre c.
 45.403164,8.21249,carisio
 44.846944,7.72797,carmagnola
 45.621354,11.714891,carmignano di brenta|carmignano di br
 45.653072,9.375089,carnate usmate
 46.373634,13.132847,carnia
 38.034475,14.443761,caronia
-45.59392,9.048774,caronno - pertusella|caronno pertusella
+45.598106,9.057950,caronno - pertusella|caronno pertusella
 40.737337,17.683791,carovigno
 41.712485,14.299732,carovilli-roccasicura|carovilli-roccas
 45.860056, 11.661192,carpane'-valstagna|carpanè valstagna
@@ -553,7 +553,7 @@ latitude,longitude,name
 44.051239,10.062927,carrara avenza
 42.026506,13.720179,carrito-ortona
 44.479548,7.891414,carru` clavesana|carru' clavesana
-37.694344,15.196143,carruba
+37.688800,15.191487,carruba
 42.09578,13.080388,carsoli
 45.705768, 9.198919,carugo - giussano
 41.788327,12.60431,casabianca
@@ -598,7 +598,7 @@ latitude,longitude,name
 43.168917, 10.563817,castagneto|castagneto carducci-donoratico
 44.012359,10.91538,castagno
 44.749341,8.152836,castagnole delle lanze|castagnole
-45.549534,8.787099,castano primo
+45.556020,8.772836,castano primo
 45.017365,9.124595,casteggio
 42.400183,12.400781,castel bagnolo di orte|castel bagnolo|orte
 45.183399,10.97531,castel d`ario|castel d'ario
@@ -607,7 +607,7 @@ latitude,longitude,name
 40.787682,15.758093,castel lagopesole|castel lagopes.
 41.988389,12.864938,castel madama
 42.379666,13.017612,castel s.angelo
-40.758713,14.692352,castel s.giorgio roccapiemonte|castel s.giorgio
+40.771502,14.695028,castel s.giorgio roccapiemonte|castel s.giorgio
 45.063272,9.436856,castel s.giovanni|castel s.giovan.
 44.407376,11.597681,castel s.pietro terme|castel s.p.
 46.626994,10.897884,castelbello
@@ -620,10 +620,10 @@ latitude,longitude,name
 43.60542,10.968048,castelfiorentino
 40.935968,15.038655,castelfranci
 44.597381,11.056408,castelfranco d'emilia|c.franco emilia
-44.596944, 11.058015,castelfranco emilia
+44.597417,11.056558,castelfranco emilia
 45.666439,11.934315,castelfranco veneto|castelfranco v.
 44.836434,10.176706,castelguelfo
-44.986347,8.220882,castell`alfero|castell'alfero
+44.984262,8.222157,castell`alfero|castell'alfero
 42.69564,13.793043,castellalto canzano|castellalto c.
 38.024309,12.912209,castellammare del golfo|castellammare g.
 40.701398,14.483737,castellammare di stabia|cast.re di stab.
@@ -632,7 +632,7 @@ latitude,longitude,name
 45.613442,8.893928,castellanza
 44.843839,8.589645,castellazzo casalcermelli|castellazzo c.
 45.301826,9.76779,castelleone
-44.501319,7.463939,castelletto busca|castellet. busca
+44.478044,7.444396,castelletto busca|castellet. busca
 45.710757,8.638259,castelletto ticino|castelletto tic.
 43.408744,11.212379,castellina ch|castellina ch.
 43.408915, 11.212291,castellina in chianti-monteriggioni|castellina in chianti
@@ -643,8 +643,8 @@ latitude,longitude,name
 45.688082,11.87759,castello di godego|castello godego
 45.144293,10.64749,castellucchio
 37.302714,15.137547,castelluccio siculo|castelluc. sic.
-44.576055,11.366901,castelmaggiore
-44.798127,8.42516,castelnuovo belbo|castelnuovo b.
+44.577526,11.367646,castelmaggiore
+44.797630,8.420411,castelnuovo belbo|castelnuovo b.
 43.306882,11.484912,castelnuovo berardenga|castelnuovo ber.
 44.116351,10.409054,castelnuovo di garfagnana|castelnuovo gar.
 43.481403,13.084733,castelplanio cupramontana|castelplanio c.
@@ -653,7 +653,7 @@ latitude,longitude,name
 44.796662,8.62203,castelspina portanova|castelspina p.
 44.09007,10.455061,castelvecchio pascoli|castelvecchio p.
 40.952072,15.011348,castelvetere
-37.684977,12.799552,castelvetrano
+37.683858,12.799055,castelvetrano
 45.100095,9.982181,castelvetro
 44.503538,11.472148,castenaso
 44.503643,11.458659,castenaso stellina
@@ -671,7 +671,7 @@ latitude,longitude,name
 37.506211,15.099417,catania centrale
 37.533989,15.112746,catania ognina|picanello
 38.821788,16.612975,catanzaro lido
-38.896222,16.599081,catanzaro|catanzaro lido
+38.896222,16.599081,catanzaro
 37.562026,14.688263,catenanuova
 43.959931,12.745087,cattolica s.giovanni gabicce|cattolica s.g.g.
 38.343785,16.467278,caulonia
@@ -680,7 +680,7 @@ latitude,longitude,name
 45.144867,9.115332,cava manara
 45.156823,9.955827,cava tigozzi
 45.153655,8.047534,cavagnolo brusasco|cavagnolo brus.
-40.819292,14.185679,cavalleggeri aosta|cavalleggeri a.
+40.819882,14.187630,cavalleggeri aosta|cavalleggeri a.
 44.708147,7.692108,cavallermaggiore
 45.111302, 12.249304,cavanella d'adige
 45.111263,12.249312,cavanella d`adige|cavan.adige
@@ -690,7 +690,7 @@ latitude,longitude,name
 44.29354,9.37251,cavi
 45.576307, 10.027499,cazzago san martino
 41.573583,13.336417,ceccano
-41.692029,12.650992,cecchina
+41.692762,12.649624,cecchina
 43.31028,10.514225,cecina
 38.03285,14.019526,cefalu`|cefalu'
 45.688394,12.633987,ceggia
@@ -704,7 +704,7 @@ latitude,longitude,name
 41.523962,13.523481,ceprano-falvaterra|ceprano-falvater|ceprano-falvaterra
 44.864897,7.495302,cercenasco
 42.061082,13.597972,cerchio
-43.900121,11.265279,cercina
+43.848600,11.274000,cercina
 37.953964,13.78447,cerda
 45.196556,11.213921,cerea
 45.05062,11.870958,ceregnano
@@ -721,16 +721,16 @@ latitude,longitude,name
 41.397604,15.595704,cervaro
 44.258444,12.347096,cervia-milano marittima|cervia m.m.
 45.823948,13.342866,cervignano a.g.
-45.823528, 13.344630,cervignano-aquileia-grado
-44.699669,7.518644,cervignasco
+45.823712,13.342820,cervignano-aquileia-grado
+44.694390,7.517600,cervignasco
 43.923901,8.109704,cervo san bartolomeo|cervo s.bartol.
 45.4305,9.091648,cesano boscone
 42.061833,12.326669,cesano di roma
 45.630743,9.14183,cesano maderno
-45.599109,9.07511,cesate
-44.20065,12.391186,cesenatico|cesena|cesenatico
-44.145449,12.24964,cesena|cesenatico
-41.210883,14.787329,cese|cesena|cesenatico
+45.590802,9.066327,cesate
+44.20065,12.391186,cesenatico|cesenatico
+44.145449,12.24964,cesena
+41.210883,14.787329,cese
 39.512553,15.939263,cetraro
 44.389861,8.031958,ceva
 45.744163,7.557301,chambave
@@ -742,15 +742,15 @@ latitude,longitude,name
 42.387528,11.446123,chiarone
 45.832095, 9.031178,chiasso
 44.315156,9.322464,chiavari
-46.321258,9.407129,chiavenna
-45.007008,7.827077,chieri|baldichieri-tigliole
+46.319535,9.405048,chiavenna
+45.006281,7.823328,chieri
 42.356905,14.13815,chieti
 42.372309, 14.142843,chieti-madonna delle piane
 41.921962,15.156645,chieuti serracapriola|chieuti serrac.
 45.160942,9.494196,chignolo po
 45.210243,12.275235,chioggia
 45.119876,6.988716,chiomonte
-44.600307,10.693829,chiozza|scandiano|diano
+44.600307,10.693829,chiozza|scandiano
 40.830877,9.36732,chirialza
 45.650449,9.846924,chiuduno
 46.164658,9.992317,chiuro
@@ -766,15 +766,15 @@ latitude,longitude,name
 45.230218,7.602225,cirie'
 39.368701,17.116997,ciro'|cirò
 45.739606,9.474261,cisano caprino bergamasco|cisano capr.b.
-45.660572,8.973464,cislago
+45.661048,8.977648,cislago
 45.919664,11.729272,cismon del grappa|cismon d.grappa
-41.586511,12.827538,cisterna di latina|cisterna di lat.|latina
-40.816652,17.456899,cisternino|terni
+41.586511,12.827538,cisterna di latina|cisterna di lat.
+40.816652,17.456899,cisternino
 44.63548,10.032939,citerna taro
 42.936221,11.971127,citta` della pieve|citta' d. pieve
 45.643868,11.789857,cittadella
 42.387764,12.94269,cittaducale
-45.891399,8.668346,cittiglio|vignola
+45.892449,8.667254,cittiglio|vignola
 45.831295,9.352877,civate
 45.532861, 9.841105,cividate-calcio|cividate al piano-calcio
 42.347129, 12.453710,civita castellana-magliano
@@ -782,13 +782,13 @@ latitude,longitude,name
 41.870632,13.458868,civita d`antino-morino|civita d'antino
 43.3091,13.7257,civitanova marche|civitanova|civitanova marche-montegranaro
 42.088287,11.79815,civitavecchia
-42.099843,11.78438,civitavecchia m.ma|civitavecchia m.|civitavecchia
+42.091798,11.790795,civitavecchia m.ma|civitavecchia m.|civitavecchia
 42.94028,11.283536,civitella paganico|civitella
 41.916419,13.424882,civitella roveto
 39.26982,8.578934,cixerri
 44.382033,12.234995,classe|lido di classe-lido di savio
 45.560971,9.977648,coccaglio
-45.082926,8.070145,cocconato
+45.083807,8.069659,cocconato
 45.860391,8.68975,cocquio - trevisago|cocquio trevisago
 42.040723,13.776636,cocullo
 44.835753,12.10227,codigoro
@@ -806,9 +806,9 @@ latitude,longitude,name
 41.740047, 13.003037,colleferro-segni-paliano
 45.078854,7.574131,collegno
 43.586586,10.470534,collesalvetti
-42.298089,12.520546,collevecchio
+42.297550,12.522937,collevecchio
 42.297573, 12.522847,collevecchio-poggio sommavilla
-42.870677,13.757391,colli del tronto
+42.867079,13.748415,colli del tronto
 42.097103,13.15057,colli di monte bove|colli di m. bove
 45.576627,9.935316,cologne
 44.927943,10.382935,colorno
@@ -817,7 +817,7 @@ latitude,longitude,name
 37.423806,13.6528,comitini
 37.409955,13.661007,comitini zolfare
 45.804735, 9.091147,como borghi|como nord borghi
-45.776854,9.073098,como camerlata|como camerlata (fnm)
+45.783788,9.080352,como camerlata|como camerlata (fnm)
 45.814380, 9.083765,como lago|como nord lago
 45.808946,9.072331,como s. giovanni|como s.giovanni
 43.782527,11.358695,compiobbi
@@ -829,35 +829,35 @@ latitude,longitude,name
 44.663204,11.777183,consandolo
 44.510987,11.831949,conselice
 43.865124,11.531603,contea londa
-38.16193,15.544717,contesse
+38.150128,15.535172,contesse
 42.412072,12.779144,contigliano
 40.630046,15.235486,contursi terme
 45.481146, 8.918445,corbetta-s.stefano ticino|corbetta-santo stefano ticino
 43.993948,10.919676,corbezzi
-42.361351,12.341846,corchiano
+42.350046,12.340095,corchiano
 45.850653,12.877784,cordovado sesto
 39.628223,16.514949,corigliano calabro|corigliano cal.
 45.545664,9.173744,cormano-cusano milanino
 45.957519,13.461563,cormons
-44.119938,9.711051,corniglia
+44.118600,9.716360,corniglia
 46.220516,13.010581,cornino
 45.833846,12.012886,cornuda
 44.795897, 11.544142,coronella
 43.281616,13.477697,corridonia mogliano|corridonia m.
 41.164472,14.958463,corsano
-45.434688,9.105156,corsico
-45.159701,9.375477,corteolona|orte
+45.436111,9.109444,corsico
+45.159701,9.375477,corteolona
 39.318386,16.260955,cosenza
 46.135564,9.525498,cosio traona
 45.564216,8.175964,cossato
 45.045766,11.696511,costa
 45.76343,9.285231,costa masnaga
-44.807559,8.145712,costigliole (motta di)|costigliole
+44.808700,8.147600,costigliole (motta di)|costigliole
 44.570196,7.482075,costigliole saluzzo|costigliole sal.
 44.387077,11.938037,cotignola
 42.372602,12.96871,cotilia
-41.017835,17.159396,cozze
-45.182989,8.603292,cozzo
+41.021667,17.159167,cozze
+45.188300,8.612020,cozzo
 45.366864,9.694209,crema
 45.143215,10.017951,cremona
 45.194302,8.107175,crescentino
@@ -875,14 +875,14 @@ latitude,longitude,name
 41.964628,13.377481,cupone
 43.02349,13.860812,cupramarittima
 45.672538,8.456282,cureggio
-45.945427,12.757485,cusano|cormano-cusano milanino
+45.945427,12.757485,cusano
 39.02593,16.963809,cutro
 45.993682,8.373989,cuzzago|cuzzago (mi)|cuzzago (no)
 39.304593,8.965808,decimomannu
 44.448003,8.308469,dego
 44.217306,9.519022,deiva marina
 46.13865,9.461168,delebio
-37.317685,13.914687,delia
+37.357590,13.930810,delia
 45.730289,7.087018,derby
 46.077709,9.30596,dervio
 45.462664, 10.536352,desenzano|desenzano del garda-sirmione
@@ -891,7 +891,7 @@ latitude,longitude,name
 41.887491,12.527216,deviatoio estremo km 2.730-roma t.lana|de km2.730 rm tu
 44.895759,8.840548,deviatoio estremo tortona|de tortona|tortona
 39.67701,15.824278,diamante buonvicino|diamante|diamante buonvicino
-43.909563,8.078626,diano
+43.925251,8.073149,diano
 43.893489,11.519148,dicomano
 43.959404,10.507844,diecimo - pescaglia|diecimo-pescagl.
 43.959448, 10.507823,diecimo-pescaglia
@@ -911,24 +911,24 @@ latitude,longitude,name
 45.7233,8.581906,dormelletto
 45.730032,8.574324,dormelletto paese|dormelletto p.
 45.392382,10.914831,dossobuono
-44.464974,7.423245,dronero
+44.462700,7.369910,dronero
 46.172802,9.432188,dubino
 45.635,11.546108,dueville
 40.681451, 14.762201,duomo via vernieri|duomo-via vernieri
 40.611057,15.052382,eboli
 44.160769,7.965137,eca nasago`|eca nasago'
 38.809696,16.232598,eccellente
-46.179241,10.330333,edolo
+46.176990,10.329406,edolo
 46.319418,11.257177,egna-termeno
-40.901727,17.329607,egnazia
+40.906130,17.329608,egnazia
 43.094699,12.318574,ellera corciano
 39.257182, 9.062952,elmas aeroporto
 43.715708,10.94915,empoli
 40.85706,9.431095,enas
-37.581134,14.289579,enna|ravenna
+37.581134,14.289579,enna
 44.170282,10.153624,equi terme
 45.812839, 9.230544,erba
-45.220954,11.662931,este|trieste airport|trieste centrale
+45.220954,11.662931,este
 45.08999,6.927344,exilles
 43.345429,12.905336,fabriano
 43.345598,12.873939,fabriano ca` maiano|fabriano ca' m.|fabriano
@@ -936,15 +936,15 @@ latitude,longitude,name
 42.874851,12.04123,fabro-ficulle|fabro ficulle
 46.239439,12.294121,fae`fortogna|fae'fortogna
 44.293594,11.883268,faenza
-45.70705,12.444296,fagare
+45.705835,12.438814,fagare
 45.705621, 12.438313,fagare'
 42.250575,13.562743,fagnano campana
 41.123525,13.971792,falciano mondragone car.|falciano mond.
 41.123500, 13.971650,falciano-mondragone-carinola
 43.630577,13.397378,falconara marittima|falconara m.
 43.626158,13.381179,falconara stadio
-37.113529,14.052516,falconara|falconara marittima
-38.119573,15.080467,falcone|monfalcone
+37.113529,14.052516,falconara
+38.119573,15.080467,falcone
 38.970726,16.14991,falerna
 46.187072,12.7707,fanna - cavasso|fanna-cavasso
 43.842977,13.02478,fano
@@ -965,26 +965,26 @@ latitude,longitude,name
 46.012884,11.911493,feltre
 41.6564,13.246971,ferentino-supino
 45.608536, 8.755247,ferno - lonate pozzolo
-45.604484,8.755846,ferno lonate pozzolo|ferno-lonate pozzolo
+45.608558,8.755304,ferno lonate pozzolo|ferno-lonate pozzolo
 38.938255,16.36622,feroleto antica pianopoli|feroleto a.p.
 40.516566,16.475276,ferrandina|ferrandina scalo-matera
-44.365136,8.328885,ferrania
+44.365500,8.325570,ferrania
 44.843047,11.603594,ferrara
 45.111807,8.862805,ferrera lomellina|ferrera lomell.
 38.016304,16.134486,ferruzzano
-43.768657,11.307372,fi rovezzano
-38.088824,13.460049,ficarazzi
+43.768876,11.308845,fi rovezzano
+38.086545,13.463238,ficarazzi
 41.979773,12.508451,fidene
 44.86773,10.06339,fidenza
 41.811863,12.320622,fiera di roma
-38.144004,13.351336,fiera|rho fiera
-43.833697,11.266047,fiesole caldine
+38.144004,13.351336,fiera
+43.830414,11.307901,fiesole caldine
 43.621596,11.473652,figline valdarno
 44.33137,9.933352,filattiera
 37.310867,14.808848,fildidonna
 40.837161,15.752285,filiano
 44.169116,8.34033,finale ligure marina|finale ligure m.
-45.739596,9.082481,fino mornasco
+45.746578,9.047110,fino mornasco
 42.969321,10.54235,fiorentina di piombino|fiorentina p.
 44.928716,9.917403,fiorenzuola
 43.776856,11.27702,firenze campo marte|firenze c.marte
@@ -994,7 +994,7 @@ latitude,longitude,name
 43.768858, 11.308770,firenze rovezzano
 43.776893,11.247373,firenze santa maria novella|firenze s.m.n.
 43.787273,11.249738,firenze statuto
-40.759095,14.77486,fisciano
+40.761099,14.775543,fisciano
 39.246369,16.059012,fiumefreddo bruzio|fiumefreddo
 37.795247,15.205615,fiumefreddo di sicilia|fiumefreddo di s
 45.999017,9.292857,fiumelatte
@@ -1003,7 +1003,7 @@ latitude,longitude,name
 44.202672,10.091691,fivizzano - gassano|fivizzano-gass.
 44.201526,10.05953,fivizzano rometta - soliera|f.rometta-solie.
 41.466,15.555816,foggia
-44.203412,11.730215,fognano
+44.203242,11.727795,fognano
 42.954261,12.711096,foligno
 42.926687,10.755775,follonica
 41.337663,13.424893,fondi - sperlonga|fondi-sperlonga
@@ -1012,7 +1012,7 @@ latitude,longitude,name
 41.446864, 13.864151,fontanarosa-cervaro
 45.191238,8.188697,fontanetto po
 45.634723,11.749038,fontaniva
-43.91751,11.265553,fontebuona
+43.880200,11.289339,fontebuona
 42.222822,13.604445,fontecchio
 40.866839,15.725331,forenza
 46.203472,12.964109,forgaria bagni anduins|forgaria b.a.
@@ -1023,23 +1023,23 @@ latitude,longitude,name
 44.056435,12.533276,fornaci
 44.045253,10.473173,fornaci di barga
 44.693791,10.102014,fornovo
-46.788841,11.609922,fortezza|orte
+46.788841,11.609922,fortezza
 44.118593, 10.444220,fosciandora-ceserana
 42.235097,14.524255,fossacesia
-42.237648,14.525456,fossacesia - torino di sangro|fossacesia/t.s.
+42.236819,14.522693,fossacesia - torino di sangro|fossacesia/t.s.
 42.236869, 14.522723,fossacesia-torino di sangro
 45.624215,12.500393,fossalta di piave|fossalta piave
 45.78324,12.907473,fossalta di portogruaro|fossalta di p.
 44.550231,7.717971,fossano
 43.283798,12.757258,fossato di vico gubbio|fossato di v.g.
-42.307143,13.509427,fossa|fossato di vico gubbio|torino rebaudengo fossata
-41.247292,14.76486,fragneto monforte|fragneto monf.|orte
+42.307143,13.509427,fossa
+41.247292,14.76486,fragneto monforte|fragneto monf.
 44.201903,9.555169,framura
 42.421316,14.288062,francavilla al mare|francavilla m.
 38.778074,16.215215,francavilla angitola f.|francavilla a.f.
 40.523145,17.584714,francavilla fontana|francavilla font
-37.899892,15.132812,francavilla
-38.155233,13.321938,francia|paderno franciacorta
+37.901278,15.132861,francavilla
+38.155233,13.321938,francia
 40.678553, 15.624665,franciosa
 41.806881,12.677962,frascati
 41.137244,14.459459,frasso t. dugenta|frasso dugenta
@@ -1048,7 +1048,7 @@ latitude,longitude,name
 40.940018,14.263676,frattamaggiore
 40.940025, 14.263681,frattamaggiore-grumo
 41.58364,15.861727,frattarolo
-40.705637,14.778362,fratte
+40.699306,14.775507,fratte
 45.585849,11.906637,fratte centro
 40.697895,14.779252,fratte villa comunale|fratte-villa com
 41.625333,13.328728,frosinone
@@ -1058,7 +1058,7 @@ latitude,longitude,name
 37.961714,15.380022,furci
 39.409692,16.011475,fuscaldo
 39.146447,17.10991,gabella grande
-37.858532,15.225095,gaggi
+37.859936,15.225120,gaggi
 45.408827,9.031117,gaggiano
 45.551893,12.326027,gaggio
 45.545584,12.314974,gaggio porta est
@@ -1066,11 +1066,11 @@ latitude,longitude,name
 44.778116,11.671325,gaibanella
 43.181837,12.784148,gaifana
 38.104511,15.505313,galati
-40.569272,15.355627,galdo
+40.570861,15.355556,galdo
 45.659828,8.798243,gallarate
 42.3798,12.371998,gallese bassanello|gallese bassanel
 42.380901,12.439732,gallese in teverina|gallese
-45.472274,8.699261,galliate
+45.481114,8.691317,galliate
 45.506314, 8.717910,galliate parco del ticino
 44.737738,11.441551,galliera
 45.652901,11.828066,galliera veneta tombolo|galliera ven.tom
@@ -1078,10 +1078,10 @@ latitude,longitude,name
 44.817476,8.543427,gamalero
 44.116718,12.327555,gambettola
 45.235216, 8.799673,gambolo'-remondo'
-45.23587,8.79757,gambolo`remondo`|gambolo'remondo'
-45.58001,9.070918,garbagnate milanese
+45.235305,8.799730,gambolo`remondo`|gambolo'remondo'
+45.580212,9.080379,garbagnate milanese
 45.570518,9.091970,garbagnate parco delle groane
-44.199088,8.015214,garessio
+44.200575,8.016531,garessio
 46.57513,11.198759,gargazzone
 45.198948,8.926829,garlasco
 44.170691,12.432057,gatteo a mare
@@ -1094,37 +1094,37 @@ latitude,longitude,name
 45.137151,10.189922,gazzo pieve s. giacomo|gazzo pieve s.g.
 45.137162, 10.189795,gazzo pieve s.giacomo
 37.07283,14.259461,gela
-37.055601,14.284207,gela-anic
+37.054627,14.288431,gela-anic
 41.927813,12.427797,gemelli
 46.274243,13.127978,gemona del friuli|gemona del fr.
-45.885659,8.704461,gemonio
+45.877752,8.673776,gemonio
 43.403011,12.977163,genga s.vittore terme|genga s.v.t.
 36.882562,14.623413,genisi
 44.458757,8.773197,genova acquasanta|ge acquasanta
 44.459208,8.900193,genova bolzaneto
-44.434704,8.866648,genova borzoli
+44.434700,8.865280,genova borzoli
 44.407213,8.947553,genova brignole
 44.414752,8.865035,genova cornigliano|ge cornigliano
 44.433535,8.84553,genova costa di sestri ponente|ge costa sestri
 44.442055,8.823453,genova granara
 44.412808,8.911098,genova marittima s. limbania|ge m. s.limbania
 44.381271,9.039895,genova nervi
-44.414803,8.918041,genova p. principe sotterranea|genova p.p.sott.
+44.416052,8.919731,genova p. principe sotterranea|genova p.p.sott.
 44.417784,8.9207,genova p.principe|genova p.princ.
 44.426236,8.816767,genova pegli
 44.417414, 8.920320,genova piazza principe|genova piazza principe sotterranea
 44.494189,8.905642,genova pontedecimo|ge pontedecimo
-44.426874,8.785356,genova pra
+44.425333,8.789048,genova pra
 44.388607,8.99597,genova quarto dei mille|genova quarto
 44.385184,9.020514,genova quinto al mare|genova quinto
 44.435955,8.89106,genova rivarolo
-44.484399,8.900854,genova s.biagio
+44.482859,8.899736,genova s.biagio
 44.413102,8.887271,genova sampierdarena|ge sampierdarena
 44.422466, 8.847806,genova sestri ponente aeroporto
 44.422374,8.847707,genova sestri ponente|genova sestri p.
 44.397977,8.981466,genova sturla
 44.416176,8.714099,genova vesima
-44.411126,8.90192,genova via di francia|ge via francia
+44.409445,8.901115,genova via di francia|ge via francia
 44.428467,8.758163,genova voltri
 37.473138,14.845822,gerbini
 45.645677, 9.001464,gerenzano - turate
@@ -1134,15 +1134,15 @@ latitude,longitude,name
 45.526006,8.379453,ghislarengo
 44.027583,10.510183,ghivizzano - coreglia|ghivizzano-cor.
 44.027592, 10.510211,ghivizzano-coreglia
-38.138135,13.355856,giachery
-38.080121,15.493863,giampilieri
+38.135400,13.358200,giachery
+38.063905,15.479780,giampilieri
 45.056125,8.5609,giarole
 37.730346,15.193386,giarre riposto
 40.455875,8.729388,giave
 40.429201,16.890968,ginosa
 40.796983,16.916569,gioia del colle
 38.423436,15.897516,gioia tauro
-38.300812,16.332501,gioiosa jonica
+38.300037,16.330974,gioiosa jonica
 38.175149,14.894794,giojosa marea
 43.526716, 11.864655,giovi
 41.180968,16.669346,giovinazzo
@@ -1154,24 +1154,24 @@ latitude,longitude,name
 38.933446,16.212563,gizzeria lido
 44.483341,12.075736,glorie
 44.389322,12.071256,godo
-37.878403,15.176039,gole di alcantara|gole alcantara
-40.997261,9.62471,golfo aranci
+37.894769,15.141993,gole di alcantara|gole alcantara
+40.994797,9.627760,golfo aranci
 40.995775,9.623843,golfo aranci marittima|g.aranci mar.ma
 44.939239,10.815533,gonzaga-reggiolo
 46.180318,8.865905,gordola
 45.784444,12.553737,gorgo al monticano|gorgo montic.
 42.082698,13.78286,goriano sicoli
 45.933047,13.60684,gorizia centrale
-45.741039,8.438726,gozzano
+45.744628,8.440568,gozzano
 45.466808,12.242832,gr sc mestre st|gr sc st
-40.688964,14.520445,gragnano
+40.690800,14.519700,gragnano
 44.191069,10.109245,gragnola
 37.209336,14.641256,grammichele
 43.652244,10.945223,granaiolo
 44.357356,11.937441,granarolo
 44.357414, 11.937442,granarolo faentino
-45.782142,9.054833,grandate - breccia|grandate-breccia
-37.869467,15.208633,graniti
+45.781431,9.055781,grandate - breccia|grandate-breccia
+37.870845,15.208683,graniti
 40.593317,16.241049,grassano|grassano-garaguso-tricarico
 45.934051,8.428346,gravellona toce
 40.825216,16.418926,gravina in puglia|gravina in p.
@@ -1190,7 +1190,7 @@ latitude,longitude,name
 37.409848,13.702717,grotte
 45.068141,7.599244,grugliasco
 45.634102,9.862767,grumello del monte|grumello d.m.
-41.01199,16.718777,grumo appula
+41.015300,16.719200,grumo appula
 38.104123,13.369084,guadagna
 43.233475,12.7672,gualdo tadino|gualdo t.
 38.480266,16.578923,guardavalle
@@ -1201,22 +1201,22 @@ latitude,longitude,name
 41.932026,14.986368,guglionesi portocannone|guglionesi port.
 41.993405,12.725681,guidonia-montecelio-s.angelo|guidonia-m.-s.a.
 45.613918,7.741345,hone bard
-44.131972,12.481636,igea marina
+44.130833,12.482785,igea marina
 39.310563,8.539786,iglesias
 43.786182,11.268501,il cionfo bin. le cure|cionfo binlecure
-43.798687,11.273076,il cionfo bin. salviati|cionfo bin.salvi
+43.800100,11.274300,il cionfo bin. salviati|cionfo bin.salvi
 43.839624,11.182656,il neto
 37.533814,14.125165,imera
 44.359418,11.718723,imola
-43.88051,8.019182,imperia
+43.897274,8.031178,imperia
 43.656541,11.452728,incisa
 44.80052,8.388468,incisa scapaccino|incisa scapacc.
 41.408174,15.650728,incoronata
 43.480067,11.803468,indicatore
 45.846432,8.838357,induno olona
-45.730119,9.24203,inverigo
+45.740406,9.224390,inverigo
 41.968391,12.409026,ipogeo degli ottavi|ipogeo d.ottavi
-45.660148,10.053511,iseo
+45.656557,10.050035,iseo
 41.596946,14.235421,isernia
 39.043084,17.071764,isola capo rizzuto|isola capo rizz.
 44.830626, 8.175175,isola d`asti
@@ -1243,18 +1243,18 @@ latitude,longitude,name
 41.912552, 12.621799,la rustica uir
 45.744637,7.061987,la salle
 44.11141,9.813906,la spezia centrale|la spezia c.le
-44.110694,9.837445,la spezia marittima|la spezia mar.
+44.108300,9.832160,la spezia marittima|la spezia mar.
 44.123391,9.84028,la spezia migliarina|la spezia migl.
-42.001748,12.381254,la storta
+42.002853,12.380691,la storta
 41.783136,12.889846,labico
 42.506131,12.746224,labro moggio
-46.619692,10.85863,laces
+46.619681,10.860682,laces
 41.953502,12.081675,ladispoli-cerveteri|ladispoli-cervet
 40.120325,15.7627,lagonegro
 43.981283,8.158685,laigueglia
 46.43409,11.323533,laives
 45.043466,11.913123,lama
-44.363501,11.216168,lama di reno
+44.362912,11.214302,lama di reno
 45.164376,9.527436,lambrinia
 45.761866, 9.238625,lambrugo - lurago d'erba
 38.921347,16.255577,lamezia terme centrale|lamezia t. c.le
@@ -1264,7 +1264,7 @@ latitude,longitude,name
 46.039876,8.932605,lamone-cadempino
 46.608079,11.182252,lana-postal
 45.710087,12.265663,lancenigo
-41.672211,12.690885,lanuvio
+41.673920,12.689695,lanuvio
 40.769685,14.68115,lanzara fimiani
 45.272773, 7.480442, lanzo torinese
 41.80015,14.918226,larino
@@ -1276,29 +1276,29 @@ latitude,longitude,name
 41.538372,12.945888,latina
 45.777733,13.001101,latisana lignano b.|latisana l.b.
 45.777700, 13.001190,latisana-lignano|latisana lignano-bibione
-45.160761,7.998531,lauriano
+45.161280,7.995346,lauriano
 44.305677,9.346371,lavagna
 45.903272,8.624583,laveno mombello|laveno mombello lago
 45.903255,8.624415,laveno|laveno mombello lago
 44.559591,11.880154,lavezzola
 44.538306,11.232799,lavino
 46.148306,11.095993,lavis
-40.78733,14.649875,lavorate
+40.790500,14.649500,lavorate
 43.789684,11.171665,le piagge
 40.34566,18.165724,lecce
 45.856471,9.393638,lecco
 45.831179,9.411691,lecco maggianico
 45.867349,8.629476,leggiuno monvalle|leggiuno monval.
 45.189034,11.304724,legnago
-45.593653,8.910638,legnano|melegnano
+45.593653,8.910638,legnano
 45.081816,11.591667,lendinara
 37.300916,14.99758,lentini
 37.340009,14.98141,lentini diramazione|lentini diramaz.|lentini
 41.062304,15.595094,leonessa
-37.606305,14.376063,leonforte-pirato|orte
+37.606305,14.376063,leonforte-pirato
 37.737639,13.633053,lercara bassa
 45.518725,11.63567,lerino
-45.833042,8.566471,lesa
+45.825630,8.558960,lesa
 44.385891,7.94266,lesegno
 45.644745,9.309318,lesmo
 37.877581,15.303128,letojanni
@@ -1325,8 +1325,8 @@ latitude,longitude,name
 45.35973,9.221398,locate triulzi
 38.233154,16.264787,locri
 45.308966,9.497585,lodi
-38.123358,13.345971,lolli
-45.701469,9.033472,lomazzo
+38.124363,13.345531,lolli
+45.698803,9.036178,lomazzo
 45.117276,8.799121,lomello
 45.457204,10.486714,lonato
 46.267466,12.301953,longarone zoldo
@@ -1335,13 +1335,13 @@ latitude,longitude,name
 45.059476,12.191569,loreo
 43.448376,13.620455,loreto
 43.837186,10.506069,lucca
-46.311931,11.392427,lugano
+46.005506,8.946873,lugano
 44.414106,11.914723,lugo
 45.996643,8.737464,luino
 45.999177,13.250841,lumignacco
 45.049837,9.068968,lungavilla
 41.923253,12.667212,lunghezza
-44.08627,9.983774,luni|aulla lunigiana
+44.074859,10.015945,luni
 40.980381,14.994305,luogosano
 44.815842,7.246902,luserna s. giovanni|luserna s.giov.
 45.521341,9.167514,m.n. affori|milano affori
@@ -1349,7 +1349,7 @@ latitude,longitude,name
 41.879372,12.23695,maccarese
 41.879053, 12.237396,maccarese-fregene
 43.293094,13.455172,macerata
-43.291569,13.44048,macerata fontescodella|macerata fontesc
+43.292591,13.440801,macerata fontescodella|macerata fontesc
 45.642485,9.266895,macherio sovico
 45.645533,9.286736,macherio-canonica|macherio-c.
 40.267899,8.772279,macomer
@@ -1365,18 +1365,18 @@ latitude,longitude,name
 45.468204,8.880633,magenta
 43.137356,12.202238,magione
 41.834235,12.431017,magliana
-44.445259,7.777852,magliano crava morozzo|magliano c.m.
+44.446649,7.776861,magliano crava morozzo|magliano c.m.
 45.002308, 11.182312,magnacavallo
 46.287976,11.232646,magre`- cortaccia|magre'-cortaccia
 46.219372,13.066308,majano
 45.170118,9.755201,maleo
-46.684542,10.546445,malles venosta
-45.799421,8.881103,malnate
+46.684180,10.548569,malles venosta
+45.795386,8.878203,malnate
 45.627904,8.711085,malpensa aeroporto t1|malp at1
 45.627502, 8.711174,malpensa aeroporto terminal 1
 45.650403, 8.721120,malpensa aeroporto terminal 2
 42.844918,13.664738,maltignano del tronto|maltignano t.
-44.109904,9.727401,manarola
+44.104900,9.729220,manarola
 39.525442,16.893125,mandatoriccio campana|mandatoriccio c.
 42.016212,12.921976,mandela-sambuci
 45.915208,9.322061,mandello del lario|mandello del l.
@@ -1385,7 +1385,7 @@ latitude,longitude,name
 41.603905, 15.882789,manfredonia ovest
 46.170057,12.714527,maniago
 42.305848,14.061057,manoppello
-44.620887,7.494166,manta
+44.614206,7.491015,manta
 45.158746,10.783165,mantova
 45.150491,10.831007,mantova frassine
 45.98811,13.375016,manzano
@@ -1403,12 +1403,12 @@ latitude,longitude,name
 41.03596,14.287658,marcianise
 45.512431,9.987385,marconi
 40.316896,16.752317,marconia
-41.470762,12.6123,marechiaro
+41.472672,12.612961,marechiaro
 44.380082,7.685738,margarita
 41.343,16.136024,margherita di sav./ofantino|margherita s.of.
 45.693622,9.18147,mariano comense
 37.623011,13.898901,marianopoli
-40.923733,14.460435,marigliano
+40.925700,14.459900,marigliano
 41.979133,12.047924,marina di cerveteri|marina di cervet
 39.959512,15.735953,marina di maratea|mar.di maratea|maratea
 37.919867, 15.826401,marina di s.lorenzo
@@ -1429,27 +1429,27 @@ latitude,longitude,name
 37.793514,12.443174,marsala
 42.886174,13.903779,martinsicuro
 44.341237,11.207351,marzabotto
-36.7309,15.111238,marzamemi
+36.732197,15.111418,marzamemi
 43.677362,13.287922,marzocca
-37.765403,15.1942,mascali
+37.755104,15.190133,mascali
 44.326605,8.436686,maschio
 44.023741,10.136041,massa centro
 40.582968,17.107899,massafra
 44.448948,11.828068,massalombarda
-43.855652,10.352022,massarosa bozzano|massarosa bozzan
+43.859136,10.346235,massarosa bozzano|massarosa bozzan
 43.25394,13.01509,matelica
 45.255266, 7.541594,mathi
 41.621321,14.699561,matrice montagano|matrice montag.
 37.652448,12.594565,mazara del vallo
-45.662262,9.147424,meda
+45.662401,9.158870,meda
 44.749265,10.140335,medesano
-45.095009,8.742594,mede|medesano
+45.095009,8.742594,mede
 46.200678,12.80282,meduno
 37.193164,15.183205,megara g.
 45.794389,8.535452,meina
 43.345046,12.858866,melano marischio
-45.356321,9.319271,melegnano|legnano|melegnano
-44.472797,8.733953,mele|melegnano
+45.356321,9.319271,melegnano|melegnano
+44.472797,8.733953,mele
 40.989871,15.646895,melfi
 37.916732,15.780816,melito di porto salvo|melito p.s.
 45.502191,9.420653,melzo
@@ -1462,10 +1462,10 @@ latitude,longitude,name
 40.783095,14.759749,mercato san severino|mercato s.sever.
 45.353436,7.886405,mercenasco
 45.961303,8.440881,mergozzo
-45.781374,9.243772,merone
+45.780400,9.243410,merone
 40.563203,17.802082,mesagne
 38.184975,15.561278,messina centrale|messina cent.
-38.14988,15.534997,messina marittima|messina maritt.
+38.187778,15.563611,messina marittima|messina maritt.
 45.457878,11.773859,mestrino
 40.368496,16.815176,metaponto
 44.966764,10.398818,mezzani rondani
@@ -1474,42 +1474,42 @@ latitude,longitude,name
 46.094886,8.92813,mezzovico
 45.484228,9.185122,mi p.gar.sott.
 45.453379,9.169303,mi.p.genova|mi p.genova
-44.3521,9.15223,migliaro
+44.795189,11.974873,migliaro
 44.539031,8.929951,mignanego
 41.407585,13.986672,mignano di monte lungo|mignano mont.
 41.407535, 13.986693,mignano monte lungo
 45.502993,9.159235,milano bovisa fnm|mi bovisa fnm|milano bovisa politecnico
 45.46857,9.175226,milano cadorna
 45.486347,9.204528,milano centrale
-45.507019,9.133863,milano certosa
-45.462341,9.209277,milano dateo
+45.506783,9.136257,milano certosa
+45.467266,9.217370,milano dateo
 45.481490,9.162053,milano domodossola
-45.518096,9.08582,milano expo rho|rho fiera milano|rho fiera
+45.521172,9.088472,milano expo rho|rho fiera milano|rho fiera
 45.464218,9.236958,milano forlanini
 45.51272,9.214456,milano greco pirelli|mi greco pirelli
 45.484933,9.237333,milano lambrate
-45.492632,9.175832,milano lancetti|mi lancetti
+45.493595,9.177092,milano lancetti|mi lancetti
 45.484917,9.187683,milano porta garibaldi|mi p. garibaldi
 45.452509, 9.169118,milano porta genova
 45.445844,9.213128,milano porta romana|mi p.ta romana
-45.459579,9.21813,milano porta vittoria|mi p.ta vittoria
+45.459487,9.224157,milano porta vittoria|mi p.ta vittoria
 45.519397,9.145137,milano quarto oggiaro
 45.480326,9.198802,milano repubblica
 45.433866,9.2391,milano rogoredo
-45.445008,9.168933,milano romolo
+45.443279,9.167544,milano romolo
 45.442404,9.130258,milano s. cristoforo|mi s.cristoforo
 45.442498, 9.130801,milano s.cristoforo
 45.444156,9.18556,milano tibaldi - bocconi
 45.444156, 9.185560,milano tibaldi universita' bocconi
 45.471121,9.201889,milano venezia|mi venezia
 45.502013,9.150956,milano villapizzone
-38.21195,15.244203,milazzo
+38.197855,15.258117,milazzo
 38.577082,16.060041,mileto
-38.125758,15.519042,mili marina
+38.124367,15.518101,mili marina
 37.277194,14.78317,militello
 37.996862,12.577749,milo
 37.547382,13.963966,mimiani-s.cataldo|mimiani-s.catal.
-43.858111,11.265292,mimmole
+43.839142,11.305647,mimmole
 37.24572,14.756907,mineo
 41.081788,16.074974,minervino murge
 41.257621,13.720664,minturno
@@ -1521,12 +1521,12 @@ latitude,longitude,name
 44.891638,11.111689,mirandola
 39.604876,16.777366,mirto crosia
 43.977478,12.697093,misano adriatico
-45.235247,6.64102,modane
+45.193365,6.658161,modane
 44.654461,10.930373,modena
 44.634429,10.931168,modena piazza manzoni|modena
 36.8529,14.754255,modica
 41.071788,16.785338,modugno
-41.086437,16.779596,modugno citta`|modugno citta'
+41.085700,16.778600,modugno citta`|modugno citta'
 45.561964,12.23274,mogliano veneto
 45.787082,9.255607,moiana
 37.896949,15.050228,mojo-alcantara malvagna|mojo-alcantara m
@@ -1555,7 +1555,7 @@ latitude,longitude,name
 39.538462,16.222511,mongrassano cervicati|mongrassano
 46.752775,12.107264,monguelfo valle di casies|monguelfo
 40.952017,17.292455,monopoli
-42.881488,13.803569,monsampolo del tronto|monsampolo
+42.885693,13.818868,monsampolo del tronto|monsampolo
 45.246116,11.74789,monselice
 45.228238,11.459873,montagnana
 41.235362,15.235132,montaguto panni|montaguto p.
@@ -1573,14 +1573,14 @@ latitude,longitude,name
 41.345815, 13.346221,monte s.biagio-terracina mare|monte san biagio-terracina mare
 45.45251,11.390803,montebello
 45.776434,12.054,montebelluna
-41.2211,14.9795,montecalvo buonalbergo casalb.|montecalvo b.c.
+41.215600,15.027527,montecalvo buonalbergo casalb.|montecalvo b.c.
 43.850798,10.68537,montecarlo san salvatore|montecarlo s.sal
 43.500005,13.1481,montecarotto castelbellino|montecarotto c.
 43.499961, 13.148090,montecarotto-castelbellino
 43.881216,10.77081,montecatini centro|montecatini c.
 43.879327,10.780588,montecatini terme|montecatini t.
 44.600827,8.352185,montechiaro denice|montechiaro d.
-40.617439,14.944628,montecorvino
+40.616608,14.947111,montecorvino
 43.289297,13.646378,montecosaro
 40.951114,14.886432,montefalcione
 42.520268,12.050448,montefiascone
@@ -1606,15 +1606,15 @@ latitude,longitude,name
 43.229995, 11.419727,monteroni d'arbia
 43.230036,11.419662,monteroni d`arbia|monteroni d'arb.
 44.145967,9.649009,monterosso
-43.462227,12.818339,monterosso marche|monterosso m.|monterosso
+43.462227,12.818339,monterosso marche|monterosso m.
 42.06409,12.595753,monterotondo
 42.064119, 12.595873,monterotondo-mentana
 40.286725,15.653794,montesano buonabitacolo|montesano b.
 44.732964,11.73652,montesanto
-42.515766,14.152567,montesilvano
-45.158353,8.022925,monteu da po
+42.516458,14.151357,montesilvano
+45.158481,8.019239,monteu da po
 43.525165,11.563983,montevarchi terranuova|montevarchi t.
-40.967691,15.568502,monteverde
+40.969429,15.568462,monteverde
 40.829632,9.322814,monti telti
 40.923923,15.539231,monticchio
 45.075666,9.949036,monticelli d`ongina|moonticelli d'o.
@@ -1625,7 +1625,7 @@ latitude,longitude,name
 40.819987,14.757381,montoro forino
 40.831616,14.80217,montoro superiore|montoro super.
 41.080487,14.786519,montorsi
-43.881903,11.265484,montorsoli
+43.835860,11.282637,montorsoli
 45.577789,9.273253,monza
 45.582082,9.284375,monza sobborghi
 44.165637,10.123827,monzone-m.dei banchi-isolano|monzone
@@ -1646,7 +1646,7 @@ latitude,longitude,name
 45.252171,8.731639,mortara
 42.710309,13.908563,mosciano s. angelo|mosciano s. ang.
 45.935114,13.547281,mossa
-37.890651,15.163764,motta camastra
+37.891939,15.163804,motta camastra
 45.779114,12.607118,motta di livenza|motta liv.
 45.178344,9.219866,motta s. damiano|motta s.damiano
 37.976852, 15.660100,motta s.giovanni lazzaro|motta san giovanni-lazzaro
@@ -1654,15 +1654,15 @@ latitude,longitude,name
 37.460389,14.936912,motta santa anastasia|motta s.a.
 45.029685,10.755439,motteggiana
 37.884956,12.499016,mozia-birgi
-45.67211,8.95962,mozzate
+45.677742,8.955074,mozzate
 45.306687,10.823657,mozzecane
 44.510262,11.110158,muffa
 44.362614,9.129499,mulinetti
-41.826182,12.412696,muratella
+41.824764,12.408627,muratella
 43.11398,11.400394,murlo
 39.28837,8.676528,musei
-44.402423,11.344912,musiano-pian di macina|musiano
-44.713227,8.015194,mussotto
+44.400917,11.343952,musiano-pian di macina|musiano
+44.713449,8.016671,mussotto
 45.816817,13.132376,muzzana del turgnano|muzzana del t.
 40.931774,14.331352,napoli afragola
 40.822462,14.194649,napoli campi flegrei|napoli campi f.
@@ -1672,9 +1672,9 @@ latitude,longitude,name
 40.847807,14.244022,napoli montesanto|na montesanto
 40.838481, 14.233125,napoli piazza amedeo
 40.855362, 14.254986,napoli piazza cavour
-40.852326,14.275159,napoli piazza garibaldi|na piazza garib.
+40.852449,14.270471,napoli piazza garibaldi|na piazza garib.
 40.82397,14.199117,napoli piazza leopardi|na p. leopardi
-40.831269,14.307811,napoli s.giov.barra|napoli s.g.barra
+40.833115,14.305327,napoli s.giov.barra|napoli s.g.barra
 40.832992, 14.305497,napoli s.giovanni barra|napoli san giovanni-barra
 42.53128,12.519592,narni amelia
 44.598377,7.881597,narzole
@@ -1690,7 +1690,7 @@ latitude,longitude,name
 38.549328,15.933749,nicotera
 44.415377,7.926365,niella
 37.145,14.403471,niscemi
-37.996937,15.412334,nizza di sicilia
+37.986168,15.404283,nizza di sicilia
 44.772905,8.361146,nizza monferrato
 45.553833,12.074888,noale scorze`|noale scorze'
 45.553697, 12.075147,noale-scorze'
@@ -1707,12 +1707,12 @@ latitude,longitude,name
 36.88247,15.074523,noto
 40.130311,16.644044,nova siri rotondella|nova siri roton.
 45.451376,8.624895,novara
-38.121516,15.130702,novara montalbano furnari|novara mont.fur.|novara
-45.45331,8.622791,novara nord|novara
+38.121516,15.130702,novara montalbano furnari|novara mont.fur.
+45.451147,8.624642,novara nord|novara
 38.121478, 15.130513,novara-montalbano-furnari
-45.533097,9.13731,novate milanese
+45.532949,9.132452,novate milanese
 46.216595,9.446573,novate-mezzola
-46.050895,12.313312,nove|firenze santa maria novella
+46.050895,12.313312,nove
 44.762521,8.787289,novi ligure
 43.829956,10.40716,nozzano
 44.338871,8.061386,nucetto
@@ -1720,7 +1720,7 @@ latitude,longitude,name
 45.738786,7.4712,nus
 40.872272,15.095642,nusco
 44.899384,11.621197,occhiobello
-45.775304,12.49293,oderzo
+45.775000,12.491100,oderzo
 42.862074,13.720285,offida castel di lama|offida
 45.788993,9.33748,oggiono
 40.924595,9.498293,olbia
@@ -1753,28 +1753,28 @@ latitude,longitude,name
 39.902033,8.603974,oristano
 45.970296,8.415892,ornavasso
 45.928068,12.434259,orsago
-38.190454,13.119126,orsa|castro-pofi-vallecorsa
+38.188649,13.123800,orsa
 45.795865,8.421217,orta miasino
 41.350441,15.732059,ortanova
-42.43728,12.408986,orte|forte dei marmi-seravezza-querceta|fortezza|orte
-42.354196,14.407698,ortona|terontola cortona|tortona
+42.43728,12.408986,orte|forte dei marmi-seravezza-querceta|orte
+42.354196,14.407698,ortona
 42.723379,12.127412,orvieto
 40.713273,9.107749,oschiri
 43.497033,13.547263,osimo castelfidardo|osimo castelf.
 45.678532,9.386995,osnago
 46.249011,13.084758,osoppo
 45.221706,11.606553,ospedaletto euganeo|ospedaletto eug.
-45.16933,9.575164,ospedaletto lodigiano|ospedaletto lod.|lodi
+45.16933,9.575164,ospedaletto lodigiano|ospedaletto lod.
 43.082369,12.506572,ospedalicchio
 46.325771,12.318429,ospitale di cadore|ospitale di cad.
 45.129748,10.604406,ospitaletto mantovano|ospitaletto man.
 45.546042,10.074363,ospitaletto travagliato|ospitaletto t.
 44.748015,11.934755,ostellato
-44.586613,11.236525,osteria nuova
+44.584800,11.235700,osteria nuova
 44.520136,9.844981,ostia parmense
 45.072228,11.141059,ostiglia
 40.752356,17.580809,ostuni
-41.964568,12.403384,ottavia
+41.960357,12.410142,ottavia
 40.85256,14.493479,ottaviano
 45.038789,6.831432,oulx cesana claviere sestriere|oulx ce.cl.ses.
 44.630377,8.632301,ovada
@@ -1791,11 +1791,11 @@ latitude,longitude,name
 39.610878,8.741013,pabillonis
 38.202459,15.312676,pace del mela
 37.991354,12.550844,paceco
-36.710144,15.094661,pachino
+36.711600,15.094500,pachino
 45.564779,9.161277,paderno dugnano
 45.587149,10.086486,paderno franciacorta
 45.678307,9.439202,paderno robbiate
-46.087607,13.223092,paderno|paderno dugnano|paderno franciacorta
+46.087607,13.223092,paderno
 41.513518,12.629476,padiglione
 45.417846,11.880794,padova
 40.335142,15.629921,padula
@@ -1805,18 +1805,18 @@ latitude,longitude,name
 40.421691,15.014915,paestum
 40.74654,14.616996,pagani
 42.334751,13.464317,paganica
-40.610906,16.975202,palagianello
+40.606704,16.984634,palagianello
 40.516998,17.059217,palagiano chiatona|palagiano chiat.
 40.601744,17.065478,palagiano mottola|palagiano mott.
 37.318146,14.892565,palagonia
 38.10878,13.353962,palazzo reale-orleans|p.reale-orleans
 40.93929,15.98982,palazzo s.gervasio - montemil.|palazzo s.g.- m.
 45.803403,13.083957,palazzolo dello stella|palazzolo
-45.579908,9.15678,palazzolo milanese|palazzolo m.se
-45.601486,9.896235,palazzolo sull`oglio|palazzolo s/o.
+45.581064,9.156679,palazzolo milanese|palazzolo m.se
+45.602400,9.895050,palazzolo sull`oglio|palazzolo s/o.
 45.189004,8.232787,palazzolo vercellese|palazzolo verc.
 41.918401,14.105189,palena
-38.188914, 13.110437,palermo aeroporto
+38.187305,13.105834,palermo aeroporto
 38.093141,13.392508,palermo brancaccio|pa brancaccio
 38.174058, 13.297873,palermo cardillo
 38.109187,13.367515,palermo centrale|palermo c.le
@@ -1825,7 +1825,7 @@ latitude,longitude,name
 38.098262, 13.370612,palermo guadagna
 38.167014, 13.309853,palermo la malfa
 38.143409, 13.341711,palermo liberta'
-38.130732,13.360768,palermo marittima|palermo maritt.
+38.127002,13.366290,palermo marittima|palermo maritt.
 38.132261,13.341572,palermo notarbartolo|pa notarbartolo
 38.162710, 13.316882,palermo s.lorenzo
 38.139247,13.355021,palermo sampolo
@@ -1837,10 +1837,10 @@ latitude,longitude,name
 37.91881,15.986405,palizzi
 46.043533,8.260645,pallanzeno
 44.204232,10.005173,pallerone
-40.864149,14.540472,palma s.gennaro
+40.865122,14.539801,palma s.gennaro
 45.906862,13.296461,palmanova
 38.364914,15.84438,palmi
-41.903507,12.573875,palmiro togliatti|palmi
+41.903507,12.573875,palmiro togliatti
 41.939327,12.102739,palo laziale
 43.61701,13.429721,palombina
 43.978449,11.407511,panicaglia
@@ -1852,10 +1852,10 @@ latitude,longitude,name
 41.79932,12.29543,parco leonardo
 38.683341,15.925042,parghelia
 44.810203,10.32837,parma
-45.280107,8.780315,parona lomellina|arona
+45.280107,8.780315,parona lomellina
 38.05857,13.108956,partinico
 43.188324,12.133128,passignano sul trasimeno|passignano t.
-45.589835,10.061805,passirano
+45.590250,10.063595,passirano
 37.396391,15.009698,passomartino
 40.972903,15.009932,paternopoli
 38.146736, 14.976124,patti-s.piero patti|patti-san piero patti
@@ -1863,25 +1863,25 @@ latitude,longitude,name
 40.077373,8.775812,paulilatino
 45.188843,9.144674,pavia
 45.183996,9.167331,pavia porta garibaldi|pavia p.garib.
-41.723897,12.61116,pavona
+41.725128,12.610016,pavona
 42.804432,12.016229,pc allerona|p.c.  allerona
-41.979641,12.508456,pc orvieto|p.c. orvieto|orvieto
+41.979641,12.508456,pc orvieto|p.c. orvieto
 45.124481,7.059748,pc. meana|p.c. meana
 43.094694,13.844906,pedaso
 45.877299,11.965222,pederobba cavaso possagno|pederobba cav.p.
-40.719928,14.777354,pellezzano
+40.722242,14.770315,pellezzano
 45.032254,8.235138,penango
 46.386277,12.352493,perarolo di cadore|perarolo di cad.
 46.790408,11.978055,perca
 46.062482,11.232637,pergine
 43.549653,12.832973,pergola
-45.658402,10.900314,peri|imperia|venegono superiore - castiglione olona
+45.658402,10.900314,peri|venegono superiore - castiglione olona
 45.233305,8.426739,pertengo
 43.102223, 12.355901,perugia capitini
 43.081397, 12.351376,perugia silvestrini
-43.116739,12.386307,perugia universita'|perugia|perugia ponte s.giovanni
+43.117142,12.356456,perugia universita'|perugia|perugia ponte s.giovanni
 43.103808,12.375567,perugia|perugia ponte s.giovanni
-43.906014,12.904848,pesaro
+43.906111,12.906111,pesaro
 42.467789,14.205066,pescara
 42.458072,14.211663,pescara porta nuova|pescara p.n.|pescara
 42.44613,14.208981,pescara s. marco|pescara
@@ -1893,19 +1893,19 @@ latitude,longitude,name
 42.037564,13.668981,pescina
 41.9589,13.391624,pescocanale
 41.678996,14.341588,pescolanciano-chiauci|pescolanciano-c.
-41.236154,14.788527,pescosannita fragneto l`abate|pescosannita f.
+41.237678,14.788718,pescosannita fragneto l`abate|pescosannita f.
 44.965132,7.841321,pessione
-40.560347,15.389298,petina
+40.561849,15.389239,petina
 37.725466,12.509434,petrosino strasatti|petrosino stras.
 45.820498,8.406802,pettenasco
 45.052238,9.70633,piacenza
 45.127608,10.369962,piadena
-43.813899,11.265994,pian del mugnone
-45.948104,10.212618,pian di borno
-44.332136,11.188609,pian di venola
+43.817673,11.295293,pian del mugnone
+45.915894,10.221491,pian di borno
+44.333198,11.190145,pian di venola
 44.486383,8.308796,piana
 42.103892, 12.632570,piana bella di montelibretti
-42.105159,12.632938,piana bella montelibretti|piana bella mon.
+42.103440,12.632391,piana bella montelibretti|piana bella mon.
 37.056089,14.304292,piana del signore|piana del signor
 41.188984,15.145482,pianerottolo di ariano|pianerottolo a.
 44.385228,7.717109,pianfei
@@ -1922,14 +1922,14 @@ latitude,longitude,name
 41.495551, 13.731265,piedimonte-villa s.lucia-aquino|piedimonte-villa santa lucia-aquino
 46.024348,8.261237,piedimulera
 44.145345,8.277403,pietra ligure
-44.658637,8.926969,pietrabissara
+44.658100,8.922970,pietrabissara
 40.753314,15.79211,pietragalla
-39.540121,16.860819,pietrapaola|paola
+39.540121,16.860819,pietrapaola
 40.822433,14.32058,pietrarsa
 43.95583,10.229731,pietrasanta
 41.18865,14.832469,pietrelcina
 45.116248,8.959723,pieve albignola
-45.345506,9.199675,pieve emanuele
+45.338889,9.202778,pieve emanuele
 44.372644,9.090975,pieve ligure
 46.009783,8.276298,pieve vergonte
 44.257449,8.021744,pievetta
@@ -1938,8 +1938,8 @@ latitude,longitude,name
 45.674464, 10.079298,pilzone
 45.073415,9.170273,pinarolo po
 44.887673,7.337402,pinerolo
-44.893325,7.349043,pinerolo olimpica|pinerolo olimpi.
-41.909222,12.438385,pineto
+44.891700,7.348500,pinerolo olimpica|pinerolo olimpi.
+41.916700,12.432200,pineto
 42.607736,14.069072,pineto atri
 46.179217,12.950779,pinzano
 45.486019,9.329319,pioltello limito|pioltello lim.
@@ -1950,21 +1950,21 @@ latitude,longitude,name
 42.928539, 10.544441,piombino marittima
 46.124696,9.350759,piona
 44.310761,11.161785,pioppe di salvaro|pioppe salvaro
-45.298474,12.034199,piove di sacco
-38.169148,13.14256,piraineto
+45.294862,12.041729,piove di sacco
+38.171815,13.141645,piraineto
 43.698555,10.398436,pisa binari aeroporto|pisa bin.aerop.
 43.70794,10.398183,pisa centrale
 43.723702,10.387363,pisa san rossore|pisa s.rossore|pisa/binari pisa s.rossore
 44.921744,7.425482,piscina di pinerolo|piscina di pin.
 41.018914,15.565446,pisciolo
 40.091539,15.243601,pisciotta palinuro|pisciotta p.
-45.805689,10.106715,pisogne
+45.806574,10.105770,pisogne
 40.420848,16.552181,pisticci
 43.926804,10.914624,pistoia
 43.936134, 10.904046,pistoia ovest
 44.009786,10.9013,piteccio
 45.181772,9.777133,pizzighettone
-38.726323,16.150615,pizzo|milano villapizzone|vibo valentia-pizzo
+38.726323,16.150615,pizzo|vibo valentia-pizzo
 46.65844,11.041057,plaus
 40.66132,8.728075,ploaghe
 43.065535,12.056347,pm panicale sanfatucchio|p.m.panicale s.
@@ -1974,7 +1974,7 @@ latitude,longitude,name
 43.468170, 11.149297,poggibonsi-s.gimignano|poggibonsi-san gimignano
 44.148541,10.350626,poggio - careggine - vagli|poggio-car.-vag.
 42.395811,12.795429,poggio fidoni
-41.805561,15.35707,poggio imperiale|imperia
+41.807425,15.350902,poggio imperiale
 42.242187,12.633043,poggio mirteto
 44.767292,11.483701,poggio renatico
 44.981859,11.124627,poggio rusco
@@ -2004,11 +2004,11 @@ latitude,longitude,name
 46.485444,11.297719,ponte d`adige|ponte d'adige
 44.128589,10.990756,ponte della venturina|ponte venturina
 45.429216,11.947734,ponte di brenta
-42.061563,13.581585,ponte di nona
+41.918806,12.654363,ponte di nona
 45.719624,12.460683,ponte di piave|ponte piave
 41.818349,12.344733,ponte galeria
 46.6012,11.53251,ponte gardena|ponte gardena-laion
-43.335594,10.740536,ponte ginori
+43.335092,10.742350,ponte ginori
 46.162631,9.975895,ponte in valtellina|ponte in valt.
 46.182328,12.277604,ponte nelle alpi polpet|ponte nelle alpi
 43.137437,12.776376,ponte parrano di nocera umbra|ponte parrano
@@ -2017,7 +2017,7 @@ latitude,longitude,name
 38.095599, 15.502562,ponte s.stefano|ponte santo stefano
 38.080383, 15.494067,ponte schiavo
 46.508463,13.311357,pontebba
-40.641033,14.870272,pontecagnano
+40.640188,14.872851,pontecagnano
 44.42294,11.26919,pontecchio marconi|pontecchio marc.
 44.962014,8.929717,pontecurone
 43.662145,10.628773,pontedera casciana terme|pontedera c.t.
@@ -2046,7 +2046,7 @@ latitude,longitude,name
 37.450341,14.890175,portiere stella|portiere s.
 45.903675,8.900357,porto ceresio
 42.912792,13.896813,porto d`ascoli|porto d'ascoli
-42.167774,14.698057,porto di vasto
+42.168661,14.695669,porto di vasto
 37.291539,13.537862,porto empedocle
 43.433726,13.661464,porto recanati|porto rec.
 43.256855,13.760749,porto s. elpidio|porto s.elpidio
@@ -2055,8 +2055,8 @@ latitude,longitude,name
 40.837914,8.397301,porto torres marittima|porto torres mar
 45.958219,8.674141,porto valtravaglia|porto valtrav.
 45.677697,8.638383,porto varallo pombia|porto varallo p.
-45.781438,12.832375,portogruaro caorle|portogruaro c.
-45.780757, 12.830819,portogruaro|portogruaro-caorle
+45.781000,12.830800,portogruaro caorle|portogruaro c.
+45.781216,12.832221,portogruaro|portogruaro-caorle
 44.696699,11.799785,portomaggiore
 40.781144,15.777104,possidente
 45.715862,12.148248,postioma
@@ -2067,68 +2067,68 @@ latitude,longitude,name
 41.895706,15.27507,posto movimento ripalta|pm ripalta
 40.629469,15.806808,potenza centrale
 40.651960, 15.802624,potenza macchia romana
-43.36991,13.59265,potenza picena montelupone|potenza pic.
+43.360164,13.697982,potenza picena montelupone|potenza pic.
 40.64586,15.800966,potenza superiore|potenza sup.re
 40.643268, 15.811865,potenza universita'
-45.803248,11.719936,pove del grappa campese|pove s.g.campese
+45.794500,11.724700,pove del grappa campese|pove s.g.campese
 46.064923,11.141758,povo
-36.733821,14.848708,pozzallo
+36.733529,14.847231,pozzallo
 44.797395,8.782521,pozzolo formigaro|pozzolo formig.
 40.827586,14.126163,pozzuoli solfatara|pozzuoli s.
-45.510567,9.459096,pozzuolo martesana|poz.mart
+45.508611,9.456389,pozzuolo martesana|poz.mart
 44.05479,10.90691,pracchia
 39.900832,15.780628,praja ajeta tortora|praja a.t.
 45.774579,12.718413,pramaggiore
 44.648906,8.55001,prasco cremolino
-46.304338,9.399335,prata camportaccio
+46.307778,9.397725,prata camportaccio
 40.988509,14.842666,prata pratola
 43.849273,11.162008,pratignone
 44.608819,10.679438,pratissolo
-43.893216,11.076222,prato borgonuovo
+43.891440,11.075414,prato borgonuovo
 43.878737,11.109252,prato centrale|prato c.le
 43.884637,11.097385,prato porta al serraglio|prato p.serragl.
 45.646472,8.370476,prato sesia
-44.733981,10.662386,pratofontana
+44.742309,10.667268,pratofontana
 42.102423,13.876349,pratola peligna
 42.080415,13.87223,pratola peligna superiore|pratola p.s.
 43.787642, 11.723095,pratovecchio
-43.78764,11.72288,pratovecchio stia
+43.794786,11.715117,pratovecchio stia
 45.7636,6.99105,pre` saint didier|pre' s. didier
 44.750978,8.651132,predosa
 45.60367,12.23138,preganziol
-45.511868,9.003943,pregnana milanese|pregnana
+45.510000,9.002778,pregnana milanese|pregnana
 46.002188,8.326649,premosello chiovenda|premosello ch.
 42.053699,13.834497,prezza
-45.965315,11.700899,primolano|imola
+45.965315,11.700899,primolano
 44.248694,8.023429,priola
 37.157951,15.197038,priolo melilli
 37.092142,14.377888,priolo soprano
 41.421853,13.186406,priverno fossanova|priverno fos.
 45.635096,10.035351,provaglio - timoline|provaglio-timoline
 43.495026, 11.872440,puglia-ceciliano
-38.188892,13.110059,punta raisi
-45.763547,8.266603,quarona|arona
+38.187300,13.105830,punta raisi
+45.763547,8.266603,quarona
 45.574576,12.365032,quarto d`altino|quarto d'altino
 40.871086,14.122801,quarto di marano
-41.880145,12.459731,quattro venti
-43.902953,10.857038,quattro ville
+41.878672,12.458590,quattro venti
+44.691205,10.912162,quattro ville
 43.454922,10.37255,quercianella
 43.454929, 10.372635,quercianella-sonnino
 45.939306,11.920189,quero vas
 44.279933,8.435562,quiliano vado
 44.279963, 8.435605,quiliano-vado ligure
 45.567295,7.809711,quincinetto
-38.073039,15.642301,r.c.aeroporto|r.c.aero
+38.067623,15.651507,r.c.aeroporto|r.c.aero
 37.406065,13.72752,racalmuto
 44.771179,7.685681,racconigi
 37.544858,14.518863,raddusa agira|raddusa
 36.91927,14.725677,ragusa
 36.93133,14.750993,ragusa ibla
 42.097931,13.80908,raiano
-37.873782,14.950406,randazzo
+37.875128,14.954446,randazzo
 44.351398,9.231282,rapallo
 43.283331,11.602504,rapolano terme
-40.88802,15.47373,rapone ruvo s.fele|rapone ruvo s.f.
+40.889623,15.473705,rapone ruvo s.fele|rapone ruvo s.f.
 43.649418, 11.836388,rassina
 44.443309, 11.357512,rastignano
 44.419155,12.208404,ravenna
@@ -2137,10 +2137,10 @@ latitude,longitude,name
 45.853476,13.486016,redipuglia
 38.067361, 15.651792,reggio calabria aeroporto
 38.103884,15.635844,reggio calabria centrale|reggio di calabria centrale
-38.117668,15.649171,reggio calabria lido|reggio c. lido
+38.114958,15.649651,reggio calabria lido|reggio c. lido
 38.121947,15.647886,reggio calabria marittima|reggio c. mar.
 38.104336, 15.636488,reggio calabria|reggio calabria centrale
-38.165919,15.649464,reggio di calabria archi
+38.150721,15.658836,reggio di calabria archi
 38.185806,15.641205,reggio di calabria catona|reggio c. catona
 38.104336,15.636488,reggio di calabria centrale
 38.165235,15.650716,reggio di calabria gallico|reggio c.gallico
@@ -2148,20 +2148,20 @@ latitude,longitude,name
 38.083176,15.634371,reggio di calabria omeca
 38.02561,15.650064,reggio di calabria pellaro|reggio c.pellaro
 38.126344,15.653032,reggio di calabria s.caterina
-38.061274,15.652053,reggio di calabria s.gregorio|r.c.san gregorio
+38.058730,15.650928,reggio di calabria s.gregorio|r.c.san gregorio
 44.697793,10.643093,reggio emilia
-44.779886,10.744171,reggio emilia av mediopadana|reggio emilia av|mediopadana r.emilia
+44.724300,10.655123,reggio emilia av mediopadana|reggio emilia av|mediopadana r.emilia
 44.724178,10.655469,reggio mediopadana
-44.703754,10.651303,reggio s.croce
+44.707993,10.642568,reggio s.croce
 46.030574,9.292106,regoledo
 45.27848,10.379211,remedello sopra
 45.257477,10.388402,remedello sotto
 45.728304,9.279834,renate-veduggio
 45.634081,11.964251,resana
-45.623093,8.947575,rescaldina
-45.049863,11.130884,revere
+45.622314,8.946662,rescaldina
+45.054051,11.132954,revere
 45.040431,11.129847,revere scalo
-40.872234,14.482833,reviglione di somma vesuviana|reviglione di s.
+40.873243,14.482635,reviglione di somma vesuviana|reviglione di s.
 45.523813,9.043563,rho|rho fiera
 38.389178,16.528152,riace
 41.265177,14.124949,riardo
@@ -2184,9 +2184,9 @@ latitude,longitude,name
 44.070665,12.523876,riminifiera
 46.79712,11.670028,rio di pusteria
 44.722275,8.658805,rio secco
-42.060704,13.021419,riofreddo
+42.060445,13.016181,riofreddo
 44.229851,11.053592,riola
-44.105203,9.729105,riomaggiore
+44.100700,9.736210,riomaggiore
 40.922441, 15.678605,rionero atella ripacandida
 40.922066,15.678699,rionero atella ripacandita|rionero a.ripac.
 41.669666,14.844353,ripabottoni s.elia|ripabottoni s.e.
@@ -2195,7 +2195,7 @@ latitude,longitude,name
 45.97487,13.26181,risano
 44.26391,9.429277,riva trigoso
 44.854158,8.809846,rivalta scrivia|rivalta scriv.
-44.436185,8.891801,rivarolo
+45.326829,7.726417,rivarolo
 41.877292,14.079308,rivisondoli-pescocostanzo|rivisondoli-pesc
 45.293542,8.597051,robbio
 45.266224,10.078593,robecco-pontevico|robecco p.
@@ -2204,10 +2204,10 @@ latitude,longitude,name
 41.438861,13.911338,rocca d`evandro|rocca d'evan.
 42.388164,13.143939,rocca di corno
 42.39799,13.095825,rocca di fondi
-40.100043,16.615742,rocca imperiale|imperia
+40.100043,16.615742,rocca imperiale
 41.521035,14.122965,rocca ravindola
 38.942165,16.900439,roccabernarda
-44.425831,7.95274,roccaciglie`|roccaciglie'
+44.444795,7.950915,roccaciglie`|roccaciglie'
 44.410446,7.780449,roccadebaldi
 44.675247,8.656154,roccagrimalda
 37.972946,15.391411,roccalumera mandanici|roccalumera m.
@@ -2218,24 +2218,24 @@ latitude,longitude,name
 42.957631,11.192942,roccastrada
 44.314445,7.485361,roccavione
 38.322043,16.406917,roccella jonica
-37.990872,13.881847,roccella|roccella jonica
+37.990872,13.881847,roccella
 44.427477,8.295356,rocchetta cairo
-41.1518,15.53295,rocchetta s.ant.lac.|rocchetta s.a.l.
+41.078988,15.550528,rocchetta s.ant.lac.|rocchetta s.a.l.
 41.078988, 15.550528,rocchetta s.antonio-lacedonia
 44.875574,8.351402,rocchetta tanaro cerro|rocchetta t.c.
 44.875542, 8.351521,rocchetta tanaro-cerro
 45.278714,7.878025,rodallo
 46.138696,9.486985,rogolo
 44.886561,10.867882,rolo novi fabbrico|rolo novi fabb.
-41.88344,12.395271,roma aurelia|aurelia
-41.919254,12.445575,roma balduina
+41.883041,12.394187,roma aurelia|aurelia
+41.919761,12.436601,roma balduina
 41.87669,12.537297,roma casilina
 41.939088,12.421732,roma monte mario
 41.932935,12.523628,roma nomentana l.l.|roma nom. l.l.
 41.932635, 12.523363,roma nomentana ll|roma nomentana
-41.87265,12.483917,roma ostiense
+41.872003,12.486550,roma ostiense
 41.897571,12.545803,roma prenestina
-41.950262,12.412414,roma s.filippo neri|rm s.filippo n.
+41.946703,12.416304,roma s.filippo neri|rm s.filippo n.
 41.893476,12.522057,roma s.lorenzo
 41.896143,12.454497,roma s.pietro
 41.900636,12.502026,roma termini
@@ -2246,7 +2246,7 @@ latitude,longitude,name
 40.610041,15.447651,romagnano v.
 40.610049, 15.447724,romagnano-vietri-salvitelle
 45.523839,9.753402,romano
-45.063834,10.750997,romanore|romano
+45.063834,10.750997,romanore
 38.228455,15.405894,rometta messinese|rometta messin.
 45.142207,11.097995,roncanova di gazzo ver.|roncanova
 46.03618,11.398818,roncegno bagni-marter|roncegno
@@ -2265,7 +2265,7 @@ latitude,longitude,name
 39.603005,16.640859,rossano
 45.702039,11.784812,rossano veneto
 44.566955,8.668051,rossiglione
-45.078397,7.463963,rosta
+45.078200,7.461640,rosta
 45.060546,9.549127,rottofreno
 45.537291,8.317376,rovasenda
 45.537368,8.316722,rovasenda alta
@@ -2278,21 +2278,21 @@ latitude,longitude,name
 45.890985,11.033518,rovereto
 44.498175,11.409404,roveri
 42.026476,12.991119,roviano
-40.747309,14.463772,rovigliano
+40.734063,14.471955,rovigliano
 45.076993,11.780892,rovigo
 44.65618,10.780252,rubiera
 40.994082,9.531214,rudalza
 43.822236,11.485072,rufina
 44.379011,12.03164,russi
-40.29259,15.104561,rutino
+40.299704,15.072755,rutino
 45.59814, 8.827460,sacconago
 45.101161,7.360933,s. ambrogio
 45.253967,8.039728,s. antonino di saluggia|s. ant. di sal.
 45.109469,7.275931,s. antonino vaie
-46.275438,9.397419,s. cassiano valchiavenna|s. cassiano v.
+46.274149,9.397688,s. cassiano valchiavenna|s. cassiano v.
 45.160533,9.401006,s. cristina e bissone|s.cristina e bis
 45.63983,12.559791,s. dona` di piave|s.dona' di piave|s.dona' di piave-jesolo
-41.675927,12.755105,s. eurosia
+41.675090,12.751599,s. eurosia
 45.618258,9.221519,s. gennaro
 45.353603,8.249958,s. germano vercellese|s. germano verc.
 46.159722,10.027405,s. giacomo di teglio|s. giacomo di t.
@@ -2331,7 +2331,7 @@ latitude,longitude,name
 45.218602, 7.782090,s.benigno|san benigno
 45.511108,8.544195,s.bernardino
 44.594511,11.87054,s.biagio
-45.686134,12.374316,s.biagio di callalta|s.biagio c.
+45.686726,12.377408,s.biagio di callalta|s.biagio c.
 46.732728,12.271917,s.candido
 44.143684,11.687503,s.cassiano
 37.469615,13.997659,s.cataldo
@@ -2340,36 +2340,36 @@ latitude,longitude,name
 43.287357,13.532751,s.claudio
 45.160531, 9.400733,s.cristina e bissone|santa cristina e bissone
 46.039743,11.23375,s.cristoforo al lago-ischia|s.cristoforo
-46.094795,12.324068,s.croce del lago
+46.093866,12.329155,s.croce del lago
 41.37114,14.705455,s.croce del sannio|s.croce del s.
 44.878913, 8.126117,s.damiano d'asti|san damiano d'asti
 42.294447,13.536543,s.demetrio de` vestini|s.demetrio v.
-45.414814,9.277624,s.donato milanese
+45.418503,9.253189,s.donato milanese
 43.785424,11.142169,s.donnino badia
-45.640814, 12.561712,s.donà-jesolo|san donà di piave jesolo
+45.639749,12.559981,s.donà-jesolo|san donà di piave jesolo
 45.199209,11.712883,s.elena - este
 43.742143,11.469621,s.ellero
 41.674969, 12.751254,s.eurosia|sant'eurosia
 44.834527,11.140243,s.felice sp|s.felice s.p.
 44.835023, 11.140137,s.felice sul panaro|san felice sul panaro
-42.849787,13.599949,s.filippo
+42.850471,13.598630,s.filippo
 38.198143,15.288334,s.filippo-s.lucia|s.filippo-s.l.
 38.0826,13.530625,s.flavia
 38.082529, 13.530690,s.flavia-solunto-porticello|santa flavia-solunto-porticello
-43.680508,10.517254,s.frediano a settimo|s.frediano a s.|diano
+43.680508,10.517254,s.frediano a settimo|s.frediano a s.
 39.557956, 8.800644,s.gavino|san gavino
 41.674571, 12.726739,s.gennaro|san gennaro
 45.353489, 8.250467,s.germano vercellese|san germano vercellese
 42.79015,12.755445,s.giacomo di spoleto|s.giacomo di s.|spoleto
 45.101495,8.412858,s.giorgio casale
 45.542538,11.917455,s.giorgio delle pertiche|s.giorgio d.pert
-45.829183, 13.209035,s.giorgio di nogaro|san giorgio di nogaro
+45.829300,13.210400,s.giorgio di nogaro|san giorgio di nogaro
 44.646854, 11.379186,s.giorgio di piano|san giorgio di piano
-40.754903,8.516505,s.giorgio di sassari|san giorgio ss
+40.690120,8.470490,s.giorgio di sassari|san giorgio ss
 44.646641,11.37901,s.giorgio p.
 45.976122,13.397437,s.giovanni al natisone|s.giovanni al n.
 43.153292,11.593803,s.giovanni d`asso|s.giovanni d'as.
-45.943448,12.837255,s.giovanni di casarsa|s.giovanni di c.|casarsa
+45.941600,12.836200,s.giovanni di casarsa|s.giovanni di c.|casarsa
 45.075745, 10.377521,s.giovanni in croce|san giovanni in croce
 44.643730, 11.189178,s.giovanni in persiceto|san giovanni in persiceto
 43.56601,11.527033,s.giovanni valdarno|s.giovanni v.no
@@ -2378,7 +2378,7 @@ latitude,longitude,name
 45.070562, 9.985914,s.giuliano piacentino|san giuliano
 44.890543,8.760933,s.giuliano piemonte|s.giuliano piem.
 43.764895,10.436892,s.giuliano terme
-40.834058,14.502954,s.giuseppe vesuviano|s.giuseppe ves.
+40.835400,14.502800,s.giuseppe vesuviano|s.giuseppe ves.
 46.077655,12.04294,s.giustina cesio
 46.077648, 12.042632,s.giustina-cesio|santa giustina-cesio
 44.765795,10.450469,s.ilario|s.ilario d¿enza|s.ilario d'enza
@@ -2397,7 +2397,7 @@ latitude,longitude,name
 41.773951, 12.606153,s.maria delle mole|santa maria delle mole
 40.755435,14.407647,s.maria la bruna
 45.933068,13.287755,s.maria la longa
-41.507208,14.096049,s.maria oliveto
+41.521399,14.096272,s.maria oliveto
 42.035965, 11.863082,s.marinella|santa marinella
 45.897699,11.692241,s.marino
 42.382043,12.108104,s.martino al cimino|s.martino cimino
@@ -2417,33 +2417,33 @@ latitude,longitude,name
 45.058843,9.606443,s.nicolo'|s.nicolò|s.nicolo
 37.15773,13.901587,s.oliva
 36.840355,15.023799,s.paolo
-42.722537,12.120447,s.patrizio
+44.490290,11.825926,s.patrizio
 43.958317,11.322742,s.piero a sieve
 38.867817,16.276306,s.pietro a maida|s.pietro m.
 43.875070, 10.531023,s.pietro a vico|san pietro a vico
 44.697928,11.404763,s.pietro in casale|s.pietro in c.
 45.605039,11.673157,s.pietro in gu`|s.pietro in gu'
 40.489518, 18.000507,s.pietro vernotico|san pietro vernotico
-43.690575,10.760152,s.romano montopoli s.croce|s.romano|romano
+43.690575,10.760152,s.romano montopoli s.croce|s.romano
 43.690541, 10.759724,s.romano-montopoli-s.croce|san romano-montopoli-s.croce
-42.020232, 11.970258,s.severa|santa severa
+42.020688,11.969044,s.severa|santa severa
 43.22996,13.183491,s.severino marche|s.severino m.
 41.685251, 15.392674,s.severo|san severo
 45.19366,8.148095,s.silvestro
 45.121996, 9.723657,s.stefano lodigiano|santo stefano lodigiano
-44.149965, 9.915891,s.stefano di magra|santo stefano di magra
+44.156900,9.915520,s.stefano di magra|santo stefano di magra
 38.017662, 14.351444,s.stefano di camastra-mistretta|santo stefano di camastra-mistretta
 45.721294, 12.683373,s.stino di livenza|san stino di livenza
 37.946025, 15.367425,s.teresa di riva|santa teresa di riva
 37.006456,15.246277,s.teresa longarini|s.teresa longar.
 45.692126,9.675496,s.tomaso
-40.900403,15.503719,s.tommaso del piano|s.tommaso del p.
+40.902082,15.503728,s.tommaso del piano|s.tommaso del p.
 45.627623,12.233886,s.trovaso
 41.832988,13.526148,s.vincenzo v.r.|s. vincenzo v.r.
 43.100425, 10.539857,s.vincenzo|san vincenzo
 45.912433,12.851594,s.vito al tagliamento|s. vito al tagl.
 40.650352,17.818585,s.vito dei normanni|s.vito normanni
-42.307401,14.448093,s.vito lanciano
+42.304845,14.440483,s.vito lanciano
 44.69561,7.916909,s.vittoria
 45.491987, 10.211875,s.zeno folzano|san zeno folzano
 45.337614, 9.362032,s.zenone al lambro|san zenone al lambro
@@ -2451,7 +2451,7 @@ latitude,longitude,name
 45.958943, 12.514773,sacile s.liberale|sacile-san liberale
 45.959155,12.514778,sacile san liberale|sacile s.lib.le|sacile
 45.872629,13.484004,sagrado
-45.708146,7.229338,saint pierre
+45.708600,7.232260,saint pierre
 45.138858,9.046868,sairano
 45.133795,9.030153,sairano zinasco
 45.821086,9.359223,sala al barro-galbiate|sala al barro
@@ -2479,10 +2479,10 @@ latitude,longitude,name
 44.567307,11.146221,samoggia
 46.246436,9.423582,samolaco
 36.73188,14.744577,sampieri
-42.855431,13.587465,san benedetto po
-44.22866,11.19226,san benedetto sambro-cast.pepoli|s.benedetto scp
+45.036319,10.926512,san benedetto po
+44.216282,11.189696,san benedetto sambro-cast.pepoli|s.benedetto scp
 45.40276,11.27406,san bonifacio
-39.546206,8.788017,san gavino
+39.557800,8.800830,san gavino
 44.687745,8.663185,san giacomo
 38.173967,14.94414,san giorgio
 45.82917,13.21031,san giorgio di nogaro|s.giorgio nogaro
@@ -2493,9 +2493,9 @@ latitude,longitude,name
 38.094202,14.675909,san marco d`alunzio t.|s.marco d'alunzio
 37.455701,14.996912,san martino piana|s.martino piana
 45.216611,7.630148,san maurizio canavese|s.maurizio canavese
-40.09683,15.298924,san mauro la bruca|s.mauro la bruca
+40.122937,15.289750,san mauro la bruca|s.mauro la bruca
 44.027999,10.914798,san momme`|san momme'
-40.561479,14.998375,san nicola varco di eboli|s.nicola varco|eboli
+40.561479,14.998375,san nicola varco di eboli|s.nicola varco
 40.835629,14.188593,san paolo
 41.684512,15.392567,san severo
 45.519652,8.081531,sandigliano
@@ -2506,10 +2506,10 @@ latitude,longitude,name
 39.526147,8.850221,sanluri stato|sanluri s.
 45.10554,8.905149,sannazzaro
 40.958821,16.753771,sannicandro di bari|sannicandro
-43.821269,7.766693,sanremo
+43.821944,7.784444,sanremo
 39.810758,8.641451,sant`anna|sant'anna
 40.747117,8.532229,sant`orsola|sant'orsola
-38.663764,15.859822,santa domenica|s.domenica|scalea s.domenica talao
+38.663764,15.859822,santa domenica|s.domenica
 43.437248,10.48971,santa luce
 43.628228, 11.854140,santa mama
 42.035892,11.863122,santa marinella
@@ -2520,11 +2520,11 @@ latitude,longitude,name
 40.8026,16.76403,santeramo
 45.363726,8.180093,santhia`|santhia'
 44.34607,8.435756,santuario
-41.370726,15.605748,santuario incoronata|santuario incor.
+41.371625,15.605383,santuario incoronata|santuario incor.
 40.8869,15.27783,sanzano occhino
 40.078013,15.627204,sapri
 45.063043,9.491116,sarmato
-40.813063,14.612442,sarno|rosarno
+40.813063,14.612442,sarno
 45.611635,9.045901,saronno sud
 45.625309,9.030839,saronno
 45.717919,7.258468,sarre
@@ -2534,7 +2534,7 @@ latitude,longitude,name
 40.368687,15.604818,sassano teggiano
 40.729506,8.554157,sassari
 44.394939,11.254333,sasso marconi
-43.435381,12.851514,sassoferrato arcevia|sassoferrato a.
+43.436362,12.851252,sassoferrato arcevia|sassoferrato a.
 41.783777,12.625832,sassone
 44.544593,10.784221,sassuolo radici
 44.651337,7.663748,savigliano
@@ -2554,7 +2554,7 @@ latitude,longitude,name
 40.25362,16.705192,scanzano j. montalbano j.|scanzano j. m.|scanzano jonico-montalbano jonico
 42.942002,10.836798,scarlino
 42.642427,14.041324,scerne di pineto
-45.710848,11.355508,schio
+45.710600,11.357400,schio
 37.903207,13.774128,sciara a.
 36.789939,14.698759,scicli
 38.251202,15.710886,scilla
@@ -2572,18 +2572,18 @@ latitude,longitude,name
 43.716277,13.221652,senigallia
 41.413946,14.657456,sepino
 45.64601,9.20285,seregno
-41.914168,12.622964,serenissima
+41.899993,12.557863,serenissima
 45.683145,9.724628,seriate
 40.858838,14.860182,serino
-44.99619,11.293372,sermide
+44.996193,11.289665,sermide
 43.444879,13.027408,serra s.quirico
 37.431804,13.883299,serradifalco
 45.100914,8.30742,serralunga cereseto|serralunga cer.
 39.426123,8.916579,serramanna nuraminis|serramanna nuram
 43.908016,10.85168,serravalle pistoiese|serravalle pist.
 44.72393,8.858548,serravalle scrivia|serravalle scr.
-45.808184,11.014942,serravalle|serravalle scrivia
-43.284347,11.558209,serre di rapolano|serre di rapol.
+45.808184,11.014942,serravalle
+43.251540,11.601950,serre di rapolano|serre di rapol.
 41.1955,13.8761,sessa aurunca r.|sessa a.
 41.195997, 13.875669,sessa aurunca-roccamonfina
 41.639587,14.32853,sessano del molise|sessano del mol.
@@ -2595,15 +2595,15 @@ latitude,longitude,name
 42.006438,12.520156,sette bagni
 42.006436, 12.520134,settebagni
 46.508448,11.264785,settequerce
-44.966229,8.128853,settime cinaglio mombarone|settime c.m.
+44.965293,8.130316,settime cinaglio mombarone|settime c.m.
 45.139834,7.769335,settimo
 45.546214,7.825189,settimo tavagnasco|settimo tavagn.
 38.903198,16.510832,settingiano
 45.887451,13.30468,sevegliano
 45.648187,9.140488,seveso
-45.644471,9.145054,seveso baruccana|seveso
+45.637778,9.161944,seveso baruccana|seveso
 44.800082,8.549772,sezzadio
-41.495542,13.038452,sezze romano|romano
+41.495542,13.038452,sezze romano
 38.190175,13.288103,sferracavallo
 37.502031,14.792131,sferro
 41.687018,13.146199,sgurgola
@@ -2624,7 +2624,7 @@ latitude,longitude,name
 42.546495,12.254318,sipicciano
 41.61296,15.895572,siponto
 37.068906,15.280896,siracusa
-37.057888,15.293258,siracusa m.|siracusa
+37.068907,15.281733,siracusa m.|siracusa
 45.774903,13.645832,sistiana
 45.774954, 13.645755,sistiana-visogliano
 45.573834,8.436024,sizzano
@@ -2647,21 +2647,21 @@ latitude,longitude,name
 42.36428,12.996973,sorgenti del peschiera|sorgenti d.pesch
 44.369795,9.106006,sori
 38.684339,16.549416,soverato
-38.225795,15.388635,spadafora
+38.219478,15.383607,spadafora
 37.83631,12.477051,spagnuola
 37.571355,14.632266,sparagogna
 41.185707,14.092954,sparanise
-40.891561,14.468487,spartimento di scisciano|s. di scisciano
+40.892914,14.467979,spartimento di scisciano|s. di scisciano
 42.9844,12.668884,spello
 39.707307,16.287599,spezzano albanese terme|spezzano alb.t.
 44.539437,8.317924,spigno
 40.953396,16.087173,spinazzola
-45.491568,12.177168,spinea
+45.490100,12.176200,spinea
 42.87032,13.762811,spinetoli colli|spinetoli c.
 42.878162, 13.792946,spinetoli villa s.pio x|spinetoli villa san pio x
 44.882378,8.683146,spinetta
 42.748121,12.736142,spoleto
-46.634571,10.60999,spondigna-prato venosta|spondigna-prato
+46.634400,10.611300,spondigna-prato venosta|spondigna-prato
 44.226528,8.410932,spotorno noli
 45.77763,12.266984,spresiano
 38.77705,16.570418,squillace
@@ -2680,7 +2680,7 @@ latitude,longitude,name
 44.183511,11.697496,strada casale
 45.079465,9.300865,stradella
 45.382508,7.887955,strambino
-45.856617,13.31836,strassoldo
+45.855100,13.317500,strassoldo
 45.884486,8.531454,stresa
 44.697771,8.525525,strevi
 46.051003,11.514327,strigno
@@ -2695,7 +2695,7 @@ latitude,longitude,name
 45.138622,7.052311,susa
 45.821054,12.258364,susegana
 44.994432,10.756138,suzzara
-43.840764,7.835604,taggia arma
+43.844550,7.855335,taggia arma
 42.070701,13.255664,tagliacozzo
 45.772269,8.60599,taino angera
 46.13952,9.599528,talamona
@@ -2719,7 +2719,7 @@ latitude,longitude,name
 42.660551,13.715882,teramo
 46.528517,11.248394,terlano-andriano
 45.327781, 11.796622,terme euganee-abano-montegrotto
-38.133588,15.164396,terme vigliatore
+38.137245,15.170085,terme vigliatore
 37.980132,13.703631,termini imerese
 42.000623,14.992805,termoli
 45.781835,8.700371,ternate varano borghi|ternate v.b.
@@ -2727,16 +2727,16 @@ latitude,longitude,name
 42.549615,12.625075,terni cospea|terni
 45.688658,9.536169,terno
 43.210263,12.007906,terontola cortona|terontola|terontola cortona
-41.29697,13.244055,terracina
+41.297554,13.241806,terracina
 44.237379,9.959675,terrarossa - tresana|terrarossa-tres.
 37.748755,12.480604,terrenove
 42.436334,12.782816,terria
-40.806926,14.503275,terzigno
+40.808164,14.503286,terzigno
 44.671932,8.428705,terzo montabone
 45.990485,11.669726,tezze di grigno
-45.700697,11.475407,thiene
+45.699900,11.476700,thiene
 39.69651,16.474098,thurio
-40.697817,15.819279,tiera|filattiera
+40.697817,15.819279,tiera
 42.204908,13.64205,tione degli abruzzi|tione degli a.
 46.21539,10.166961,tirano
 40.689278,8.530258,tissi usini
@@ -2747,21 +2747,21 @@ latitude,longitude,name
 43.631726,10.352916,tombolo
 38.190283,13.28819,tommaso natale
 45.012659,8.216858,tonco alfiano
-41.907095,12.594489,tor sapienza
-41.823224,12.666162,tor vergata
+41.905901,12.587921,tor sapienza
+41.826106,12.669892,tor vergata
 41.358861,14.04514,tora presenzano
 39.49455,16.210509,torano lattarico
-40.315916,15.041267,torchiara
+40.322451,15.052707,torchiara
 45.191384,7.641655,torino aeroporto|torino aeroporto di caselle
-45.105249,7.666893,torino corso grosseto|torino c.so grosseto|grosseto
+45.105249,7.666893,torino corso grosseto|torino c.so grosseto
 42.227479,14.552549,torino di sangro paglieta|torino di sangro
 45.090085,7.677853,torino dora
 45.0266,7.657469,torino lingotto|to lingotto
 45.032898,7.576125,torino orbassano fascio sud|torino orb.f.sud
 45.060969,7.67747,torino porta nuova|torino p.nuova
-45.075906,7.667673,torino porta susa|torino p. susa|torino porta di susa
+45.071576,7.665855,torino porta susa|torino p. susa|torino porta di susa
 45.099398,7.686866,torino rebaudengo fossata
-45.054519,7.639557,torino s. paolo|torino s.paolo
+45.055600,7.636200,torino s. paolo|torino s.paolo
 45.042785,7.666626,torino smistamento nord|torino sm. nord
 45.121932,7.713202,torino stura
 40.482769,8.781619,torralba
@@ -2781,7 +2781,7 @@ latitude,longitude,name
 44.818929,7.225901,torre pellice
 44.737375,7.525461,torre s.giorgio
 45.060533,8.660431,torreberetti
-38.208376,15.352813,torregrotta
+38.206695,15.351570,torregrotta
 43.086602,11.552385,torrenieri
 43.159149,12.188249,torricella
 41.809538,12.557716,torricola
@@ -2797,19 +2797,19 @@ latitude,longitude,name
 40.858557,14.297915,traccia
 45.709917,8.906992,tradate
 41.272693,16.417646,trani
-38.017092,12.518814,trapani
+38.017325,12.520032,trapani
 44.185375,7.994435,trappa
 38.065089,13.036873,trappeto
 45.809601,8.696322,travedona biandronno|travedona biand.
 46.187141,12.876921,travesio
 42.331525,12.086159,tre croci
-45.581509,12.040046,trebaseleghe
+45.579862,12.038836,trebaseleghe
 39.865561,16.532173,trebisacce
 45.428589,8.739561,trecate
 45.512792,9.480674,trecella
-38.150323,15.535528,tremestieri
+38.138063,15.526931,tremestieri
 46.072414,11.118941,trento
-46.054444,11.135536,trento s.bartolameo|trento
+46.047594,11.135209,trento s.bartolameo|trento
 46.056242,11.13624,trento s.chiara|trento
 40.40964,18.076902,trepuzzi
 46.162082,10.083754,tresenda-aprica-teglio|tresenda-a.-t.
@@ -2823,12 +2823,12 @@ latitude,longitude,name
 45.420397, 9.066923,trezzano sul naviglio
 46.159172, 13.234894,tricesimo-s.pelagio|tricesimo-san pelagio
 45.81743,13.485537,trieste airport
-45.618107,13.806161,trieste aquilinia|trieste aq.linia
+45.618062,13.810571,trieste aquilinia|trieste aq.linia
 45.658321, 13.771558,trieste c.le|trieste centrale
 45.645817,13.755161,trieste campo marzio|ts campo marzio
 45.657456,13.771873,trieste centrale
-44.504655, 7.752674,trinita' bene vagienna
-44.504656,7.752647,trinita` bene vagienna|trinita' b. v.
+44.503729,7.753258,trinita' bene vagienna
+44.503729,7.753258,trinita` bene vagienna|trinita' b. v.
 41.349677,16.090839,trinitapoli s.ferdin. di p.|trinitapoli
 41.349645, 16.090857,trinitapoli-s.ferdinando di puglia|trinitapoli-san ferdinando di puglia
 45.190066,8.294093,trino vercellese|trino verc.
@@ -2851,7 +2851,7 @@ latitude,longitude,name
 43.25746,13.416932,urbisaglia sforzacosta|urbisaglia s.
 41.801134,14.953072,ururi rotello
 43.352641,10.470376,vada
-43.924442,11.284576,vaglia
+43.906039,11.283102,vaglia
 40.656322,15.880105,vaglio basilicata|vaglio basil.
 43.961772,11.130773,vaiano
 44.849758, 10.037963,vaio ospedale
@@ -2859,15 +2859,15 @@ latitude,longitude,name
 41.317505, 14.104004,vairano-caianello
 43.965434,10.909994,valdibrana
 45.023527,8.625808,valenza
-41.899356,12.447667,valle aurelia
+41.902999,12.442154,valle aurelia
 42.016134, 12.922086,valle dell'aniene-mandela-sambuci
 41.087558,14.426049,valle di maddaloni|valle di maddal.
 40.776365,14.722362,valle di mercato s.severino|valle di mercato
 45.150588,8.685874,valle lomellina
 43.787619,7.634997,vallecrosia
-37.709073,13.756029,valledolmo
+37.717417,13.719899,valledolmo
 37.691542,13.846428,vallelunga
-40.233316,15.266511,vallo della lucania-castelnuovo|vallo d.lucania
+40.229471,15.158137,vallo della lucania-castelnuovo|vallo d.lucania
 44.972588,8.610667,valmadonna
 45.846439,9.368183,valmadrera
 41.774291,12.923696,valmontone
@@ -2877,13 +2877,13 @@ latitude,longitude,name
 45.525216,8.995531,vanzago pogliano
 45.599085,8.536862,vaprio d`agogna|vaprio d'agogna
 45.670032,8.620047,varallo pombia
-45.815227,8.256606,varallo sesia
+45.814300,8.259260,varallo sesia
 43.574729,13.523436,varano
 44.356842,8.566682,varazze
 45.595534,9.153215,varedo
 46.015,9.286405,varenna esino
-45.822851,8.809298,varese casbeno
-45.767639,9.006102,varese nord
+45.814948,8.811408,varese casbeno
+45.818295,8.833517,varese nord
 45.816201,8.833089,varese|varese casbeno|varese nord
 44.436796,11.523078,varignana
 42.079832,14.739483,vasto s.salvo
@@ -2894,11 +2894,11 @@ latitude,longitude,name
 41.482975,14.048722,venafro
 45.131661,7.634739,venaria reale reggia
 45.737051, 8.895183,venegono inferiore
-38.216502,15.367076,venetico
+38.218200,15.367100,venetico
 45.506697,12.247609,venezia carpenedo|venezia carpen.
 45.43995,12.320091,venezia marittima|ve marittima
 45.482123,12.232069,venezia mestre
-45.489420, 12.222706,venezia mestre gazzera
+45.490336,12.222704,venezia mestre gazzera
 45.495141, 12.230825,venezia mestre olimpia
 45.513266, 12.225755,venezia mestre ospedale
 45.472381,12.256536,venezia porto marghera|v.porto marghera
@@ -2913,24 +2913,24 @@ latitude,longitude,name
 45.605715,9.619797,verdello dalmine
 44.282723,11.114386,vergato
 45.717119,8.693187,vergiate
-45.489282,8.091687,vergnasco
+45.490522,8.091455,vergnasco
 44.244639,7.535986,vernante
 44.134963,9.684804,vernazza
 44.043991,11.152342,vernio montepiano cantagallo|vernio
 45.324989,10.08388,verolanuova
 45.193107,7.969511,verolengo
-45.384406,10.994897,verona ca` di david|vr cà di david
+45.378117,10.969055,verona ca` di david|vr cà di david
 45.428603,10.982377,verona porta nuova|verona p.nuova
 45.435552,11.018841,verona porta vescovo|verona p.vescovo
 45.659822,7.690012,verres
 44.598767,7.48724,verzuolo
 45.351517,8.671947,vespolate
-38.101996,13.362701,vespri
+38.102697,13.361622,vespri
 42.304619,12.089137,vetralla
 44.127081,9.88928,vezzano ligure
-44.508703,11.16882,via lunga
+44.509860,11.169196,via lunga
 45.373644, 10.331834,viadana bresciana
-43.865947,10.257886,viareggio
+43.873892,10.252625,viareggio
 38.713731,16.120199,vibo marina
 38.714593,16.139887,vibo valenzia pizzo|vibo pizzo
 38.714744, 16.139996,vibo-pizzo|vibo valentia-pizzo
@@ -2940,10 +2940,10 @@ latitude,longitude,name
 42.278028,12.121681,vico matrino
 44.778436,10.25834,vicofertile
 44.374058, 7.894670,vicoforte s.michele|vicoforte san michele
-44.37404,7.894687,vicoforte san michele|vicoforte s.m.|orte
+44.37404,7.894687,vicoforte san michele|vicoforte s.m.
 42.010183,12.888294,vicovaro
 45.517854,9.639676,vidalengo
-40.674996,14.726829,vietri sul mare
+40.674146,14.728136,vietri sul mare
 40.674236, 14.727951,vietri sul mare-amalfi
 44.112515,7.562882,vievola
 44.858030, 11.506664,vigarano pieve
@@ -2951,15 +2951,15 @@ latitude,longitude,name
 45.557517,8.108475,vigliano candelo
 44.827314, 8.218410,vigliano d'asti
 42.341675,13.231335,vigliano d`abruzzo|vigliano d'abruz
-41.96827,12.409026,vigna clara
+41.949350,12.471420,vigna clara
 41.949349, 12.471446,vigna clara pes
 42.076863,12.210716,vigna di valle
 45.478989,8.613132,vignale
 42.967587,10.667255,vignale riotorto
-45.493946,9.374083,vignate
+45.494200,9.375520,vignate
 45.453289,11.891641,vigodarzere
-44.846923,7.491123,vigone
-45.442799,12.017977,vigonza pianiga
+44.841337,7.490353,vigone
+45.443400,12.021400,vigonza pianiga
 41.84776,12.455223,villa bonelli
 44.743203,10.519402,villa cade`|villa cade'
 40.523377,17.476149,villa castelli
@@ -3008,8 +3008,8 @@ latitude,longitude,name
 45.706648,7.213481,villeneuve
 45.137051,10.111930,villetta malagnino
 45.137019,10.111943,villetta malagnino|villetta malagn.
-44.146764,10.367565,villetta s. romano|villetta s. rom.|romano
-41.738237,12.649463,villetta|villetta malagnino
+44.146764,10.367565,villetta s. romano|villetta s. rom.
+41.738237,12.649463,villetta
 46.554251,11.220143,vilpiano-nalles
 41.49385,14.59801,vinchiaturo
 46.895732,11.440206,vipiteno|vipiteno-val di vizze
@@ -3027,7 +3027,7 @@ latitude,longitude,name
 46.005883,8.294664,vogogna ossola
 45.199793, 7.779565,volpiano
 44.540369,11.93605,voltana
-43.35962,10.808269,volterra saline - pomarance|volterra saline
+43.360001,10.809581,volterra saline - pomarance|volterra saline
 41.821927,12.82692,zagarolo
 43.825856,11.206206,zambra
 38.712738,15.976204,zambrone

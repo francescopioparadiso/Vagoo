@@ -33,7 +33,7 @@ final class TrainActivityManager {
     private static let maximumConcurrent = 2
 
     /// The store lives in the App Group beside everything else this app shares.
-    private let defaults = UserDefaults(suiteName: SharedSwiftData.appGroupID) ?? .standard
+    private let defaults = UserDefaults(suiteName: SharedStore.appGroupID) ?? .standard
     private static let recordsKey = "liveActivityRecords"
 
     private var enablementTask: Task<Void, Never>?
@@ -186,6 +186,14 @@ final class TrainActivityManager {
         let attributes = TrainActivityAttributes(train: train, stops: stops)
         let content = ActivityContent(state: state, staleDate: state.targetDate)
 
+        // An hour before boarding, or now if that hour has begun; and not before the
+        // journey ahead of it has ended.
+        let boarding = state.departure.effective
+        let ownStart = TrainActivitySchedule.shouldStartImmediately(boarding: boarding, now: now)
+            ? now
+            : TrainActivitySchedule.start(boarding: boarding, now: now) ?? now
+        let start = max(ownStart, notBefore ?? now)
+
         if let record = record(for: train.id) {
             // Eight hours after it actually began the system takes the activity away
             // for good, and nothing this app does resets that clock. A long journey
@@ -199,6 +207,15 @@ final class TrainActivityManager {
                 Self.logger.info("Restarting a live journey that is near the eight-hour limit")
                 await end(tripID: train.id)
                 await request(attributes: attributes, content: content, start: nil, tripID: train.id, state: state, now: now)
+                return
+            }
+
+            // Booked to start later than it should, so it is replaced: it would not
+            // come up when it is due.
+            if record.startDate > now, record.startDate > start.addingTimeInterval(60) {
+                Self.logger.info("Bringing a late-booked live journey forward")
+                await end(tripID: train.id)
+                await request(attributes: attributes, content: content, start: start > now ? start : nil, tripID: train.id, state: state, now: now)
                 return
             }
 
@@ -232,12 +249,6 @@ final class TrainActivityManager {
                 forget(tripID: train.id)
             }
         }
-
-        let boarding = state.departure.effective
-        let ownStart = TrainActivitySchedule.shouldStartImmediately(boarding: boarding, now: now)
-            ? now
-            : TrainActivitySchedule.start(boarding: boarding, journeyEnd: state.journeyEnd, now: now) ?? now
-        let start = max(ownStart, notBefore ?? now)
 
         if start <= now {
             await request(attributes: attributes, content: content, start: nil, tripID: train.id, state: state, now: now)
@@ -346,7 +357,7 @@ final class TrainActivityManager {
 
     /// Required by the scheduled-start API. It is what the system says when it brings
     /// the journey up on a device that was not looking.
-    private static func alertConfiguration(for attributes: TrainActivityAttributes) -> AlertConfiguration {
+    static func alertConfiguration(for attributes: TrainActivityAttributes) -> AlertConfiguration {
         AlertConfiguration(
             title: "\(attributes.logo) \(attributes.number)",
             body: "Your train is coming up.",

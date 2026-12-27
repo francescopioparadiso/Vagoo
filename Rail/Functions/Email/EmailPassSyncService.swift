@@ -1,41 +1,57 @@
 import Foundation
-import SwiftData
+import CoreData
 import WidgetKit
 
-enum EmailPassSyncStage: Sendable {
-    case searching
-    case downloading
-    case finished
-}
-
-struct EmailPassSyncProgress: Sendable {
-    let accountEmail: String
-    let stage: EmailPassSyncStage
-    let emailsFound: Int
-    let emailsDownloaded: Int
-    let emailsSkipped: Int
-    let latestWarning: String?
-}
-
-struct EmailPassSyncResult: Sendable {
-    let warnings: [String]
-}
-
 enum EmailPassSyncService {
+    /// Reads the linked mailboxes for the passes that arrived since the last time and
+    /// adds each one that is not in the app yet, newest first.
+    @MainActor
+    static func importNewPasses(profile: UserProfile, viewContext: NSManagedObjectContext) async {
+        await forEachMailbox(of: profile) { accountID in
+            // a mailbox that fails now may still have passes left from the last sync
+            try? await syncAccount(accountID: accountID, profile: profile, viewContext: viewContext)
+            await addPasses(accountID: accountID, profile: profile, viewContext: viewContext)
+        }
+    }
+
+    @MainActor
+    static func addPasses(accountID: UUID, profile: UserProfile, viewContext: NSManagedObjectContext) async {
+        guard let account = profile.emails.first(where: { $0.id == accountID }) else { return }
+
+        for emailPass in account.passes.sorted(by: { $0.startDate > $1.startDate })
+        where !emailPass.qrcode.isEmpty && !account.addedKeys.contains(emailPass.fingerprint) {
+            if !isStored(emailPass, viewContext: viewContext) {
+                let withPDF = await withStagedPDF(emailPass, account: account)
+                // the sheet can be closed, and another mailbox can bring the same pass, meanwhile
+                guard !Task.isCancelled else { return }
+                let stored = (try? viewContext.all(Pass.self)) ?? []
+                savePass(withPDF, viewContext: viewContext, existingPasses: stored)
+            }
+            profile.markAdded(emailPass.fingerprint, accountID: accountID)
+        }
+    }
+
+    /// Whether the app already has the pass: same name, same days.
+    @MainActor
+    private static func isStored(_ emailPass: EmailPassContent, viewContext: NSManagedObjectContext) -> Bool {
+        let stored = (try? viewContext.all(Pass.self)) ?? []
+        return stored.contains {
+            Calendar.current.isDate($0.start_date, inSameDayAs: emailPass.startDate)
+                && Calendar.current.isDate($0.expiry_date, inSameDayAs: emailPass.endDate)
+                && $0.name.caseInsensitiveCompare(emailPass.name) == .orderedSame
+        }
+    }
+
     @MainActor
     static func syncAccount(
         accountID: UUID,
         profile: UserProfile,
-        modelContext: ModelContext,
-        reloadAll: Bool = false,
-        progress: ((EmailPassSyncProgress) -> Void)? = nil
-    ) async throws -> EmailPassSyncResult {
-        guard let emailIndex = profile.emails.firstIndex(where: { $0.id == accountID }) else {
-            return EmailPassSyncResult(warnings: [])
-        }
+        viewContext: NSManagedObjectContext
+    ) async throws {
+        guard let emailIndex = profile.emails.firstIndex(where: { $0.id == accountID }) else { return }
 
         var updatedEmails = profile.emails
-        let needsFullScan = reloadAll || updatedEmails[emailIndex].needsFullPassMailboxScan
+        let needsFullScan = updatedEmails[emailIndex].needsFullPassMailboxScan
         if needsFullScan {
             updatedEmails[emailIndex].lastSyncedPassUID = nil
             updatedEmails[emailIndex].pendingFailedPassUIDs = nil
@@ -43,68 +59,22 @@ enum EmailPassSyncService {
             updatedEmails[emailIndex].passes.forEach { PassPDFStore.discard($0.pdfFilename) }
             updatedEmails[emailIndex].passes = []
             profile.emails = updatedEmails
-            try modelContext.save()
+            try viewContext.save()
         }
 
         let accountSnapshot = profile.emails[emailIndex]
-        progress?(
-            EmailPassSyncProgress(
-                accountEmail: accountSnapshot.email,
-                stage: .searching,
-                emailsFound: 0,
-                emailsDownloaded: 0,
-                emailsSkipped: 0,
-                latestWarning: nil
-            )
-        )
-
         let fetchResult = try await EmailPassFetcher(account: accountSnapshot).fetchPassEmails(
             afterUID: needsFullScan ? nil : accountSnapshot.lastSyncedPassUID,
             expectedUIDValidity: needsFullScan ? nil : accountSnapshot.passImapUIDValidity,
             retryUIDs: needsFullScan ? [] : (accountSnapshot.pendingFailedPassUIDs ?? [])
-        ) { value in
-            progress?(
-                EmailPassSyncProgress(
-                    accountEmail: accountSnapshot.email,
-                    stage: .downloading,
-                    emailsFound: value.found,
-                    emailsDownloaded: value.processed,
-                    emailsSkipped: value.skipped,
-                    latestWarning: value.latestWarning
-                )
-            )
-        }
+        )
         try Task.checkCancellation()
         try saveFetchedPasses(
             fetchResult,
             emailIndex: emailIndex,
             profile: profile,
-            modelContext: modelContext
+            viewContext: viewContext
         )
-
-        progress?(
-            EmailPassSyncProgress(
-                accountEmail: accountSnapshot.email,
-                stage: .finished,
-                emailsFound: fetchResult.foundCount,
-                emailsDownloaded: fetchResult.foundCount,
-                emailsSkipped: fetchResult.failedUIDs.count,
-                latestWarning: nil
-            )
-        )
-        return EmailPassSyncResult(warnings: fetchResult.warnings)
-    }
-
-    static func passes(from profile: UserProfile) -> [(account: Emails, pass: EmailPassContent)] {
-        profile.emails.filter(\.isEnabled).flatMap { account in
-            account.passes.map { (account, $0) }
-        }
-        .sorted {
-            if $0.pass.startDate != $1.pass.startDate {
-                return $0.pass.startDate > $1.pass.startDate
-            }
-            return $0.pass.endDate > $1.pass.endDate
-        }
     }
 
     /// The pass with its PDF staged on this device, downloading the email again when
@@ -133,7 +103,7 @@ enum EmailPassSyncService {
     @discardableResult
     static func savePass(
         _ emailPass: EmailPassContent,
-        modelContext: ModelContext,
+        viewContext: NSManagedObjectContext,
         existingPasses: [Pass]
     ) -> Pass? {
         let fingerprintStart = Calendar.current.startOfDay(for: emailPass.startDate)
@@ -155,7 +125,7 @@ enum EmailPassSyncService {
                 pass.pdf = pdf
                 PassPDFStore.discard(emailPass.pdfFilename)
             }
-            try? modelContext.save()
+            try? viewContext.save()
             WidgetCenter.shared.reloadAllTimelines()
             return pass
         }
@@ -166,7 +136,7 @@ enum EmailPassSyncService {
             Calendar.current.isDate($0.start_date, inSameDayAs: fingerprintStart)
                 && Calendar.current.isDate($0.expiry_date, inSameDayAs: fingerprintEnd)
         }) {
-            fillInMissingDetails(of: stored, from: emailPass, modelContext: modelContext)
+            fillInMissingDetails(of: stored, from: emailPass, viewContext: viewContext)
             return stored
         }
 
@@ -180,9 +150,9 @@ enum EmailPassSyncService {
             image: emailPass.qrcode.isEmpty ? nil : emailPass.qrcode,
             pdf: PassPDFStore.load(emailPass.pdfFilename)
         )
-        modelContext.insert(pass)
+        viewContext.insert(pass)
         PassPDFStore.discard(emailPass.pdfFilename)
-        try? modelContext.save()
+        try? viewContext.save()
         WidgetCenter.shared.reloadAllTimelines()
         return pass
     }
@@ -192,7 +162,7 @@ enum EmailPassSyncService {
     static func fillInMissingDetails(
         of pass: Pass,
         from emailPass: EmailPassContent,
-        modelContext: ModelContext
+        viewContext: NSManagedObjectContext
     ) {
         var changed = false
 
@@ -215,7 +185,7 @@ enum EmailPassSyncService {
         }
 
         if changed {
-            try? modelContext.save()
+            try? viewContext.save()
             WidgetCenter.shared.reloadAllTimelines()
         }
     }
@@ -225,7 +195,7 @@ enum EmailPassSyncService {
         _ fetchResult: EmailPassFetchResult,
         emailIndex: Int,
         profile: UserProfile,
-        modelContext: ModelContext
+        viewContext: NSManagedObjectContext
     ) throws {
         var updatedEmails = profile.emails
         var passes = updatedEmails[emailIndex].passes
@@ -269,12 +239,12 @@ enum EmailPassSyncService {
             fetchResult.failedUIDs.isEmpty ? nil : fetchResult.failedUIDs
         updatedEmails[emailIndex].passSyncGenerator = Emails.currentPassSyncGenerator
         profile.emails = updatedEmails
-        try modelContext.save()
+        try viewContext.save()
 
         // Passes imported before the parser could read their price (or before
         // PDFs were stored) are refreshed here, so a sync is enough — the user
         // shouldn't have to delete and re-add them.
-        let stored = (try? modelContext.fetch(FetchDescriptor<Pass>())) ?? []
+        let stored = (try? viewContext.all(Pass.self)) ?? []
         guard !stored.isEmpty else { return }
         for content in passes {
             let start = Calendar.current.startOfDay(for: content.startDate)
@@ -283,7 +253,7 @@ enum EmailPassSyncService {
                 Calendar.current.isDate($0.start_date, inSameDayAs: start)
                     && Calendar.current.isDate($0.expiry_date, inSameDayAs: end)
             }) else { continue }
-            fillInMissingDetails(of: match, from: content, modelContext: modelContext)
+            fillInMissingDetails(of: match, from: content, viewContext: viewContext)
         }
     }
 }

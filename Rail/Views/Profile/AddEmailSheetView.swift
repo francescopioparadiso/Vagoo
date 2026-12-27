@@ -1,12 +1,12 @@
 import SwiftUI
-import SwiftData
+import CoreData
 
 struct AddEmailSheetView: View {
     // MARK: - Properties
 
     @Bindable var profile: UserProfile
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.openURL) private var openURL
 
     @State private var email = ""
@@ -157,7 +157,7 @@ struct AddEmailSheetView: View {
         )
         
         profile.emails.append(newAccount)
-        try? modelContext.save()
+        try? viewContext.save()
         dismiss()
     }
 }

@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import PhotosUI
 
 private enum ProfileDestination: Hashable {
@@ -10,10 +10,13 @@ struct ProfileView: View {
     // MARK: - Properties
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.locale) private var locale
     @Environment(\.openURL) private var openURL
-    @Query private var profiles: [UserProfile]
+    @Stored private var profiles: [UserProfile]
+    #if DEBUG
+    @AppStorage(Onboarding.doneKey) private var isOnboarded = true
+    #endif
 
     @State private var path: [ProfileDestination] = []
     @State private var showImagePicker = false
@@ -26,11 +29,6 @@ struct ProfileView: View {
     @State private var formattedCancelled = "—"
     @State private var formattedPasses = "—"
     @State private var formattedPassSpend = "—"
-
-    /// `opensEmail` lands straight on Email settings, for the shortcut in the mail sheets.
-    init(opensEmail: Bool = false) {
-        _path = State(initialValue: opensEmail ? [.email] : [])
-    }
 
     // MARK: - Computed
 
@@ -87,17 +85,7 @@ struct ProfileView: View {
                 }
             }
         }
-        .background {
-            ZStack {
-                // The rows on this screen are secondarySystemGroupedBackground, which
-                // in dark mode is the same colour as the app's usual backdrop — the
-                // settings list vanished into it. This is the ground that colour is
-                // meant to sit on: lighter than the rows in light mode, darker in dark.
-                Color(.systemGroupedBackground)
-                ProfileBlueprintPattern()
-            }
-            .ignoresSafeArea()
-        }
+        .background(appBackgroundColor)
         .task(id: profile?.photo) {
             let photoData = profile?.photo
             if let photoData {
@@ -242,22 +230,15 @@ struct ProfileView: View {
             .listRowBackground(Color.clear)
 
             Section(header: Text("Settings")) {
-                NavigationLink {
-                    CalendarSettingsView(profile: profile)
-                } label: {
-                    Label("Calendar", systemImage: "calendar")
-                        .labelReservedIconWidth(24)
-                }
-
                 NavigationLink(value: ProfileDestination.email) {
                     Label("Email", systemImage: "envelope")
                         .labelReservedIconWidth(24)
                 }
 
                 NavigationLink {
-                    NotificationSettingsView(profile: profile)
+                    PermissionsView(profile: profile)
                 } label: {
-                    Label("Notifications", systemImage: "bell")
+                    Label("Permissions", systemImage: "hand.raised")
                         .labelReservedIconWidth(24)
                 }
             }
@@ -289,11 +270,28 @@ struct ProfileView: View {
                     }
                     .labelReservedIconWidth(24)
                 }
+
+                // Only for testing: not in the build that goes to the App Store.
+                #if DEBUG
+                Button {
+                    HapticFeedback.tap()
+                    Onboarding.isReplay = true
+                    isOnboarded = false
+                    dismiss()
+                } label: {
+                    Label {
+                        Text(verbatim: "Show Onboarding")
+                            .foregroundStyle(Color.primary)
+                    } icon: {
+                        Image(systemName: "sparkles")
+                    }
+                    .labelReservedIconWidth(24)
+                }
+                #endif
             }
 
         }
         .scrollEdgeEffectStyle(.soft, for: .all)
-        .scrollContentBackground(.hidden)
     }
 
     // `title` takes a key, not a resolved string: `Text(String)` is the verbatim
@@ -329,16 +327,17 @@ struct ProfileView: View {
 
     @MainActor
     private func loadStats() async {
-        let container = modelContext.container
-        let stats = await Task.detached(priority: .userInitiated) {
-            let context = ModelContext(container)
-            let trains = (try? context.fetch(FetchDescriptor<Train>())) ?? []
-            let stops = (try? context.fetch(FetchDescriptor<Stop>())) ?? []
+        let coordinator = viewContext.persistentStoreCoordinator
+        let context = NSManagedObjectContext(.privateQueue)
+        context.persistentStoreCoordinator = coordinator
+        let stats = await context.perform {
+            let trains = (try? context.all(Train.self)) ?? []
+            let stops = (try? context.all(Stop.self)) ?? []
 
             // Every card counts the same journeys: the ones already travelled. Read
             // off different populations they cannot be reconciled — which is how the
             // card could report no trains and a distance at the same time.
-            let pastItems = await TrainListBuilder.pastItems(trains: trains, stops: stops)
+            let pastItems = TrainListBuilder.pastItems(trains: trains, stops: stops)
 
             let pastTrainsCount = pastItems.count
             let cancelledTrainsCount = pastItems.filter { $0.train.issue == "Treno cancellato" }.count
@@ -357,13 +356,13 @@ struct ProfileView: View {
                 totalDistance += distanceBetweenStations(from: first.name, to: last.name) ?? 0
             }
 
-            let passes = (try? context.fetch(FetchDescriptor<Pass>())) ?? []
+            let passes = (try? context.all(Pass.self)) ?? []
             // Passes without a recorded price simply don't add to the total.
             let passSpend = passes.compactMap(\.priceValue).reduce(0, +)
 
             return (pastTrainsCount, cancelledTrainsCount, totalDelay, totalDistance,
                     passes.count, passSpend)
-        }.value
+        }
 
         formattedTrains = "\(stats.0)"
         formattedCancelled = "\(stats.1)"
@@ -412,62 +411,6 @@ private struct ProfilePhotoFrameKey: PreferenceKey {
     }
 }
 
-private struct ProfileBlueprintPattern: View {
-    // MARK: - Properties
-
-    private let cellSize: CGFloat = 56
-    private let iconSize: CGFloat = 24
-
-    private let symbols: [String] = [
-        "train.side.front.car",
-        "tram",
-        "bus",
-        "airplane",
-        "ferry",
-        "bicycle",
-        "car",
-        "figure.walk",
-        "map",
-        "location",
-        "ticket",
-        "suitcase.rolling",
-        "building.2",
-        "globe.europe.africa",
-        "mountain.2",
-        "binoculars",
-        "fuelpump",
-        "road.lanes"
-    ]
-
-    // MARK: - Body
-
-    var body: some View {
-        GeometryReader { geo in
-            let columns = Int(ceil(geo.size.width / cellSize)) + 2
-            let rows = Int(ceil(geo.size.height / cellSize)) + 2
-
-            VStack(spacing: 0) {
-                ForEach(0..<rows, id: \.self) { row in
-                    HStack(spacing: 0) {
-                        ForEach(0..<columns, id: \.self) { column in
-                            let index = (row * 3 + column * 5) % symbols.count
-                            Image(systemName: symbols[index])
-                                .font(.system(size: iconSize, weight: .semibold))
-                                .symbolRenderingMode(.monochrome)
-                                .foregroundStyle(Color.primary.opacity(0.05))
-                                .frame(width: cellSize, height: cellSize)
-                        }
-                    }
-                    .offset(x: row.isMultiple(of: 2) ? 0 : cellSize / 2)
-                }
-            }
-            .offset(x: -cellSize / 2, y: -cellSize / 2)
-        }
-        .clipped()
-        .allowsHitTesting(false)
-    }
-}
-
 private nonisolated extension UIImage {
     /// Average color of the image, used as a soft accent glow behind the profile photo.
     func dominantColor() -> UIColor? {
@@ -502,8 +445,7 @@ private nonisolated extension UIImage {
 }
 
 #Preview("Profile View") {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: Train.self, Stop.self, Seat.self, Favorite.self, Pass.self, UserProfile.self, configurations: config)
+    let container = AppStore.makeInMemoryContainer()
 
     let trainID = UUID()
     let train = Train(id: trainID, logo: "trenitalia", number: "9808", identifier: "9808-date", provider: "Trenitalia", last_update_time: Date(), delay: 0, direction: "Milano", issue: "")
@@ -512,14 +454,14 @@ private nonisolated extension UIImage {
 
     let stop2 = Stop(id: trainID, name: "Milano Centrale", platform: "2", weather: "Cloudy", is_selected: true, status: 0, is_completed: true, is_in_station: false, dep_delay: 10, arr_delay: 10, dep_time_id: Date().addingTimeInterval(600), arr_time_id: Date().addingTimeInterval(600), dep_time_eff: Date().addingTimeInterval(1200), arr_time_eff: Date().addingTimeInterval(1200), ref_time: Date())
 
-    container.mainContext.insert(train)
-    container.mainContext.insert(stop1)
-    container.mainContext.insert(stop2)
-    container.mainContext.insert(UserProfile(name: "Francesco"))
+    container.viewContext.insert(train)
+    container.viewContext.insert(stop1)
+    container.viewContext.insert(stop2)
+    container.viewContext.insert(UserProfile(name: "Francesco"))
 
     return ContentView()
         .sheet(isPresented: .constant(true)) {
             ProfileView()
-                .modelContainer(container)
+                .environment(\.managedObjectContext, container.viewContext)
         }
 }

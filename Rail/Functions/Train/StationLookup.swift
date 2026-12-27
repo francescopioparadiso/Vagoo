@@ -45,6 +45,12 @@ enum StationLookup {
         coordinatesByName[station.lowercased()]
     }
 
+    /// Every name the station goes by, in lowercase.
+    nonisolated static func names(of station: String) -> [String] {
+        let name = station.lowercased()
+        return stations.lazy.map { $0.name.split(separator: "|").map(String.init) }.first { $0.contains(name) } ?? []
+    }
+
     /// The `limit` stations closest to `location`, nearest first, by the first of
     /// their names in lowercase.
     nonisolated static func nearestStations(to location: CLLocation, limit: Int) -> [String] {

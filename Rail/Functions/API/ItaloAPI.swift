@@ -145,7 +145,7 @@ class ItaloAPI {
         let runs = await Self.scheduledRuns(from: from, to: to, on: departureTime)
         if !runs.isEmpty {
             let cutoff = Calendar.current.dateInterval(of: .minute, for: departureTime)?.start ?? departureTime
-            return runs.compactMap { run in
+            return runs.compactMap { run -> Solution? in
                 guard let first = run.calls.first, let last = run.calls.last, first.departure >= cutoff else { return nil }
                 return Solution(segments: [
                     SolutionSegment(
@@ -158,7 +158,7 @@ class ItaloAPI {
                         stationCode: from.code,
                         isBus: false
                     )
-                ])
+                ], price: run.price)
             }
         }
 
@@ -276,7 +276,7 @@ class ItaloAPI {
 
     // MARK: - Train
 
-    func info(identifier: String, shouldFetchWeather: Bool) async -> [String: Any]? {
+    func info(identifier: String) async -> [String: Any]? {
         let urlString = "\(Self.baseURL)/RicercaTrenoService?TrainNumber=\(identifier)"
         guard let url = URL(string: urlString) else { return nil }
 
@@ -316,15 +316,6 @@ class ItaloAPI {
                     var dep_time_eff = Calendar.current.date(bySetting: .second, value: 0, of: timeToDate(timeString: each["ActualDepartureTime"] as? String ?? "")!)!
                     var arr_time_eff = Calendar.current.date(bySetting: .second, value: 0, of: timeToDate(timeString: each["ActualArrivalTime"] as? String ?? "")!)!
                     let ref_time = i == 0 ? dep_time_id : arr_time_id
-                    
-                    let weather: String = await {
-                        guard shouldFetchWeather else { return "" }
-                        do {
-                            return try await getWeather(lat: getLatitude(for: name), lon: getLongitude(for: name), date: ref_time)
-                        } catch {
-                            return ""
-                        }
-                    }()
                     
                     if i == 0 {
                         // first station
@@ -379,7 +370,6 @@ class ItaloAPI {
                     stops.append([
                         "name": name,
                         "platform": platform,
-                        "weather": weather,
                         
                         "status": status,
                         "is_completed": is_completed,

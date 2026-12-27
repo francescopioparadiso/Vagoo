@@ -11,6 +11,14 @@ struct StationSuggestionsBar: View {
     var isNearby: Bool = false
     let onSelect: (StationSuggestion) -> Void
 
+    /// How much the chips fade at each end, from 0 to 1.
+    @State private var fades = Fades()
+
+    private struct Fades: Equatable {
+        var leading: CGFloat = 0
+        var trailing: CGFloat = 0
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -40,8 +48,19 @@ struct StationSuggestionsBar: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 8)
+            // as far from the ends of the pill as from its top, so the round ends are concentric
+            .padding(.horizontal, 4)
             .frame(maxHeight: .infinity)
+        }
+        // an end fades only as far as there are chips past it: the first one shows whole
+        .onScrollGeometryChange(for: Fades.self) { scroll in
+            func fade(_ hidden: CGFloat) -> CGFloat { min(max(hidden / 24, 0), 1) }
+            return Fades(
+                leading: fade(scroll.visibleRect.minX),
+                trailing: fade(scroll.contentSize.width - scroll.visibleRect.maxX)
+            )
+        } action: { _, new in
+            fades = new
         }
         .frame(maxWidth: .infinity)
         .frame(height: 52)
@@ -49,15 +68,16 @@ struct StationSuggestionsBar: View {
         .mask(
             LinearGradient(
                 stops: [
-                    .init(color: .clear, location: 0),
+                    .init(color: .black.opacity(1 - fades.leading), location: 0),
                     .init(color: .black, location: 0.12),
                     .init(color: .black, location: 0.88),
-                    .init(color: .clear, location: 1),
+                    .init(color: .black.opacity(1 - fades.trailing), location: 1),
                 ],
                 startPoint: .leading,
                 endPoint: .trailing
             )
         )
+        .clipShape(.capsule)
         .glassEffect(.regular)
     }
 }

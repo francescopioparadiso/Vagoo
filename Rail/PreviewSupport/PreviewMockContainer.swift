@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import UIKit
 
 extension PreviewMockData {
@@ -20,13 +20,11 @@ extension PreviewMockData {
     /// `showcase` adds the rest of a busy day of journeys, for the opened-out iPhone
     /// Duo, where the list has a whole column to fill.
     @MainActor
-    static func makeContainer(showcase: Bool = false) -> ModelContainer {
-        let schema = Schema([Train.self, Stop.self, Seat.self, Favorite.self, Pass.self, UserProfile.self])
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
-        let container = try! ModelContainer(for: schema, configurations: config)
-        let context = container.mainContext
+    static func makeContainer(showcase: Bool = false) -> NSPersistentContainer {
+        let container = AppStore.makeInMemoryContainer()
+        let context = container.viewContext
     
-        container.mainContext.insert(
+        container.viewContext.insert(
             UserProfile(
                 name: "Francesco",
                 photo: PreviewMockData.profilePhoto(),

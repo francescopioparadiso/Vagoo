@@ -1,19 +1,17 @@
-import SwiftData
-import Foundation
+import CoreData
 
-@Model
-final class Seat {
-    var id: UUID = UUID()
-    var trainID: UUID = UUID()
+nonisolated final class Seat: StoredObject {
+    var trainID: UUID { get { read("trainID") ?? UUID() } set { write("trainID", newValue) } }
     
-    var name: String = ""
+    var name: String { get { read("name") ?? "" } set { write("name", newValue) } }
     
-    var carriage: String = ""
-    var number: String = ""
+    var carriage: String { get { read("carriage") ?? "" } set { write("carriage", newValue) } }
+    var number: String { get { read("number") ?? "" } set { write("number", newValue) } }
     
-    @Attribute(.externalStorage) var image: Data?
+    var image: Data? { get { read("image") } set { write("image", newValue) } }
     
-    init(id: UUID, trainID: UUID, name: String, carriage: String, number: String, image: Data? = nil) {
+    convenience init(id: UUID, trainID: UUID, name: String, carriage: String, number: String, image: Data? = nil) {
+        self.init(entity: Self.entity(), insertInto: nil)
         self.id = id
         self.trainID = trainID
         self.name = name

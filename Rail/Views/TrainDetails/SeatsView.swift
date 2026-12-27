@@ -1,5 +1,5 @@
 import SwiftUI
-import SwiftData
+import CoreData
 import WidgetKit
 import StoreKit
 
@@ -29,9 +29,9 @@ struct SeatsView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.requestReview) var requestReview
-    @Environment(\.modelContext) private var modelContext
-    @Query private var allSeats: [Seat]
-    @Query private var profiles: [UserProfile]
+    @Environment(\.managedObjectContext) private var viewContext
+    @Stored private var allSeats: [Seat]
+    @Stored private var profiles: [UserProfile]
 
     let train: Train
     let seats: [Seat]
@@ -168,45 +168,58 @@ struct SeatsView: View {
 
     // MARK: - Subviews
 
+    /// Who sits there, then the coach and the seat. A button, so the whole row opens the ticket.
     private func seatRow(seat: Seat) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(seat.name)
-                    .font(.headline)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-
-                if !seat.carriage.isEmpty && !seat.number.isEmpty {
-                    HStack {
-                        HStack(spacing: 8) {
-                            Image(systemName: "train.side.rear.car")
-                            Text(seat.carriage)
-                            Spacer(minLength: 0)
-                        }
-                        .frame(maxWidth: 64)
-
-                        HStack(spacing: 8) {
-                            Image(systemName: "carseat.left.fill")
-                            Text(seat.number)
-                        }
-                    }
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                }
-            }
-            .fontDesign(appFontDesign)
-
-            Spacer(minLength: 0)
-
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Button {
             HapticFeedback.tap()
             seatFormPresentation = .edit(seat)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "figure.seated.seatbelt")
+                    .font(.title3)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+
+                Text(seat.name)
+                    .font(.headline)
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+
+                HStack(spacing: 12) {
+                    if seats.contains(where: { !$0.carriage.isEmpty }) {
+                        seatDetail(seat.carriage, icon: "train.side.rear.car", label: "Carriage", widest: "00")
+                    }
+                    if seats.contains(where: { !$0.number.isEmpty }) {
+                        seatDetail(seat.number, icon: "carseat.left.fill", label: "Seat", widest: "000")
+                    }
+                }
+                .foregroundStyle(Color.secondary)
+                // a long name gives way, never these
+                .fixedSize()
+            }
+            .fontDesign(appFontDesign)
+            .padding(.vertical, 4)
         }
+    }
+
+    /// Takes the room of `widest` whatever the value, even with none, so the icons
+    /// line up from one row to the next.
+    private func seatDetail(_ value: String, icon: String, label: LocalizedStringKey, widest: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.footnote)
+                .accessibilityLabel(Text(label))
+            Text(widest)
+                .hidden()
+                .overlay(alignment: .leading) {
+                    Text(value).fixedSize()
+                }
+        }
+        .monospacedDigit()
+        .opacity(value.isEmpty ? 0 : 1)
+        .accessibilityHidden(value.isEmpty)
     }
 
     // MARK: - Actions
@@ -227,18 +240,16 @@ struct SeatsView: View {
     private func deleteSeats(at offsets: IndexSet, from list: [Seat]) {
         withAnimation(.snappy) {
             for index in offsets {
-                modelContext.delete(list[index])
+                viewContext.delete(list[index])
             }
-            try? modelContext.save()
+            try? viewContext.save()
         }
         WidgetCenter.shared.reloadAllTimelines()
     }
 }
 
 #Preview("Populated List") {
-    let schema = Schema([Train.self, Seat.self])
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: schema, configurations: config)
+    let container = AppStore.makeInMemoryContainer()
 
     let mockTrain = Train(
         id: UUID(),
@@ -256,20 +267,18 @@ struct SeatsView: View {
     let seat2 = Seat(id: UUID(), trainID: mockTrain.id, name: "Davide", carriage: "1", number: "7B", image: UIImage(named: "sample_code")?.pngData())
     let seat3 = Seat(id: UUID(), trainID: mockTrain.id, name: "Andrea", carriage: "1", number: "8C", image: UIImage(named: "sample_code")?.pngData())
 
-    container.mainContext.insert(mockTrain)
-    container.mainContext.insert(seat1)
-    container.mainContext.insert(seat2)
-    container.mainContext.insert(seat3)
+    container.viewContext.insert(mockTrain)
+    container.viewContext.insert(seat1)
+    container.viewContext.insert(seat2)
+    container.viewContext.insert(seat3)
 
     return SeatsView(train: mockTrain, seats: [seat1, seat2, seat3], initialSeatID: nil)
-        .modelContainer(container)
+        .environment(\.managedObjectContext, container.viewContext)
         .environment(\.locale, Locale(identifier: "it"))
 }
 
 #Preview("Empty State") {
-    let schema = Schema([Train.self, Seat.self])
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: schema, configurations: config)
+    let container = AppStore.makeInMemoryContainer()
 
     let mockTrain = Train(
         id: UUID(),
@@ -283,8 +292,8 @@ struct SeatsView: View {
         issue: ""
     )
 
-    container.mainContext.insert(mockTrain)
+    container.viewContext.insert(mockTrain)
 
     return SeatsView(train: mockTrain, seats: [], initialSeatID: nil)
-        .modelContainer(container)
+        .environment(\.managedObjectContext, container.viewContext)
 }
