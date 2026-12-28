@@ -65,7 +65,7 @@ struct ContentView: View {
             Image(systemName: "sparkles")
         } else {
             // one text, icon included: a label built from several views is left out of the toolbar
-            Text("\(Text(Image(systemName: "sparkles")))  \(Text("Ask Rail").foregroundStyle(.secondary))")
+            Text("\(Text(Image(systemName: "sparkles")))  \(Text("Ask Vagoo").foregroundStyle(.secondary))")
                 // a toolbar button doesn't stretch by itself: this is what the two beside it leave
                 .frame(width: listWidth - 208, alignment: .leading)
         }
@@ -81,7 +81,7 @@ struct ContentView: View {
                 } label: {
                     assistantLabel
                 }
-                .accessibilityLabel("Ask Rail")
+                .accessibilityLabel("Ask Vagoo")
             }
         } else if !showsAssistant {
             DefaultToolbarItem(kind: .search, placement: .bottomBar)

@@ -1,11 +1,11 @@
-# Rail - Il tuo viaggio, semplificato
+# Vagoo - Il tuo viaggio, semplificato
 
 [![iOS 26+](https://img.shields.io/badge/iOS-26.0%2B-blue.svg?style=flat)](https://developer.apple.com/ios/)
 [![Swift 6.2](https://img.shields.io/badge/Swift-6.2-orange.svg?style=flat)](https://developer.apple.com/swift/)
 [![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-3F88F9.svg?style=flat&logo=swift&logoColor=white)](https://developer.apple.com/swiftui/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-**Rail** è l'applicazione definitiva per il pendolare moderno. Sviluppata interamente in **SwiftUI**, Rail elimina la complessità del viaggio unendo il monitoraggio dei treni in tempo reale con una gestione avanzata dei titoli di viaggio e dei posti a sedere, il tutto in un design nativo ed essenziale.
+**Vagoo** è l'applicazione definitiva per il pendolare moderno. Sviluppata interamente in **SwiftUI**, Vagoo elimina la complessità del viaggio unendo il monitoraggio dei treni in tempo reale con una gestione avanzata dei titoli di viaggio e dei posti a sedere, il tutto in un design nativo ed essenziale.
 
 ## 📱 Screenshots
 
@@ -21,15 +21,15 @@
 
 ## ✨ Ultimo aggiornamento
 
-Rail arriva su iPhone Duo. E diventa più affidabile ovunque.
+Rail ora si chiama **Vagoo**. I viaggi, i biglietti e gli abbonamenti già salvati restano al loro posto.
 
-* **iPhone Duo** — da chiuso, i pulsanti si spostano nella barra laterale accanto al bordo; da aperto, l'elenco dei treni resta a sinistra e i dettagli del viaggio a destra, con il treno selezionato evidenziato
-* **Live Activity più fedeli** — la prossima fermata avanza da sola e il viaggio resta anche nella Dynamic Island fino all'arrivo
-* **Biglietti dalle email** — un biglietto senza posto assegnato tiene solo nome e QR code, e il nome del passeggero appare sulla Schermata di Blocco per aprire il QR con un tocco
-* **Email** — se non c'è ancora un account collegato, un pulsante porta subito alle impostazioni email; la prima sincronizzazione mostra sempre l'avanzamento
-* **iCloud** — all'apertura l'app avvisa quando sta scaricando i dati da iCloud
-* **Impostazioni** — nuova sezione Informazioni con "Valuta Rail" e "Invia una segnalazione", che prepara un'email con le informazioni del dispositivo; i calendari mostrano il loro colore; calendario, contatti, notifiche e posizione stanno insieme in Permessi
-* **Traduzioni** — ogni testo dell'app, dialoghi compresi, è ora tradotto in italiano
+* **Mappa** — il treno si muove lungo i binari veri, con velocità, orari, ritardi e binario di ogni fermata
+* **Assistente** — chiedi il viaggio migliore o più economico, sui dispositivi con Apple Intelligence
+* **Inviti** — fai seguire il tuo treno a un'altra persona, con la sua email o il suo numero iCloud
+* **Biglietti** — apri il sito per comprarli e Vagoo aggiunge carrozza, posto e codice
+* **Ricerca** — tratte e numeri recenti, stazioni vicine e filtro per l'alta velocità
+* **Live Activity e notifiche** — ridisegnate e più leggibili
+* **Introduzione** — poche pagine animate al primo avvio, e una nuova icona
 
 ## ✨ Funzionalità
 
@@ -71,7 +71,7 @@ Il progetto adotta un approccio pragmatico che combina le più recenti API Apple
 
 `scripts/screenshots.sh` genera in automatico gli screenshot e le miniature dell'App Store, in italiano e su dati inventati (nessun account necessario):
 
-* avvia Rail su un simulatore dedicato per **iPhone 18 Pro** (1206 × 2622), creato la prima volta;
+* avvia Vagoo su un simulatore dedicato per **iPhone 18 Pro** (1206 × 2622), creato la prima volta (oppure su uno che hai già: `NAME="Nome" scripts/screenshots.sh`);
 * salva le schermate in `Images/Resources/Screenshots/` e le miniature, con cornice e titolo, in `Images/Thumbnails/`.
 
 I titoli sono in cima allo script (le parole tra `*asterischi*` vanno in New York corsivo); le cornici ufficiali Apple (Apple Design Resources) vengono scaricate la prima volta in `Images/Resources/Bezels/`, esclusa dal repository, e composte da `scripts/thumbnail.swift`.
@@ -90,6 +90,6 @@ Questo progetto è distribuito sotto licenza **GNU GPLv3**. Sei libero di studia
 
 ## 🚀 Download
 
-Scarica Rail direttamente dall'App Store e inizia a viaggiare meglio.
+Scarica Vagoo direttamente dall'App Store e inizia a viaggiare meglio.
 
 [<img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" width="200">](https://apps.apple.com/us/app/rail/id6755895103)

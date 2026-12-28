@@ -6,7 +6,7 @@ struct PermissionsView: View {
 
     var body: some View {
         Form {
-            ForEach(Permission.allCases, id: \.self) { permission in
+            ForEach(Permission.sorted, id: \.self) { permission in
                 NavigationLink {
                     page(permission)
                 } label: {

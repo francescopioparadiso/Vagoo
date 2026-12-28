@@ -1,26 +1,37 @@
 import SwiftUI
 
 /// Rail's icon, drawn after `Rail.icon` so it is sharp at any size: the one iOS hands to
-/// the app is a small picture.
+/// the app is a small picture. Black on white, white on black in dark mode, like Tapfill's.
 struct AppIconView: View {
     var size: CGFloat = 120
     /// Its own when nil: a bit less than a quarter of its size.
     var radius: CGFloat?
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let dark = colorScheme == .dark
         ZStack {
-            LinearGradient(colors: [Color(red: 0.68, green: 0, blue: 0), Color(red: 0.96, green: 0.15, blue: 0.15)], startPoint: .leading, endPoint: .trailing)
-            // the blue the icon's glass lets through at the bottom
-            LinearGradient(colors: [.clear, Color(red: 0.36, green: 0.42, blue: 0.75).opacity(0.75)], startPoint: UnitPoint(x: 0.5, y: 0.45), endPoint: .bottom)
-            // the track: an ellipse on its side, centred on the bottom left corner
-            Ellipse()
-                .fill(LinearGradient(colors: [.white, Color(red: 0.46, green: 0.74, blue: 1)], startPoint: UnitPoint(x: 0.75, y: 0), endPoint: UnitPoint(x: 0.25, y: 0.6)))
-                .frame(width: size * 1.76, height: size * 0.78)
-                .rotationEffect(.degrees(-45))
-                .position(x: size * 0.01, y: size * 0.99)
+            // the icon's black is a dark grey fading down, so it shows on a black page
+            LinearGradient(colors: dark ? [Color(white: 0.13), Color(white: 0.06)] : [.white], startPoint: .top, endPoint: .bottom)
+            // the train, coming in from the left: its back is past the edge
+            Image(systemName: "train.side.front.car")
+                .resizable()
+                .foregroundStyle(dark ? Color.white : Color(white: 0.1))
+                .frame(width: size * 0.877, height: size * 0.508)
+                .position(x: size * 0.341, y: size * 0.5)
+                .overlay {
+                    // a square window as tall as the front one, cut out of it and trimmed by the edge
+                    RoundedRectangle(cornerRadius: size * 0.026)
+                        .frame(width: size * 0.177, height: size * 0.177)
+                        .position(x: size * 0.053, y: size * 0.445)
+                        .blendMode(.destinationOut)
+                }
+                .compositingGroup()
         }
         .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: radius ?? size * 0.225, style: .continuous))
+        // so the white icon stands off a white page
+        .shadow(color: .black.opacity(dark ? 0.5 : 0.18), radius: size * 0.13, y: size * 0.05)
         .accessibilityHidden(true)
     }
 }

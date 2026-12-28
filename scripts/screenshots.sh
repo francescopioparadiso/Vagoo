@@ -1,16 +1,17 @@
 #!/bin/zsh
-# App Store screenshots and thumbnails of Rail, in Italian, on invented data (no
-# account needed). It builds Rail, runs it on its own iPhone 18 Pro simulator
+# App Store screenshots and thumbnails of Vagoo, in Italian, on invented data (no
+# account needed). It builds it, runs it on its own iPhone 18 Pro simulator
 # (created the first time) and saves, in Images/:
 #   Resources/Screenshots/1…7.png  the bare screen (1206 × 2622), nothing around it
 #   Thumbnails/1…7.png             the screen in the bezel, under its title
 # Usage: scripts/screenshots.sh   (titles below; bezels downloaded to Images/Resources/Bezels)
+#        NAME="Screenshots" scripts/screenshots.sh   on a simulator you already have
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUNDLE="com.francescoparadis.Rail"
 BUILD_DIR="${TMPDIR:-/tmp}/rail-screenshots-build"
-NAME="Screenshots iPhone 18 Pro"
+NAME="${NAME:-Screenshots iPhone 18 Pro}"
 SHOTS="$ROOT/Images/Resources/Screenshots"
 THUMBS="$ROOT/Images/Thumbnails"
 
@@ -88,13 +89,16 @@ xcrun simctl install "$UDID" "$APP"
 xcrun simctl privacy "$UDID" grant all "$BUNDLE" 2>/dev/null || true
 
 # One launch per screen. A launch takes several seconds to draw; the board (5) also
-# waits for the live departures, and the journey (2) for its push.
+# waits for the live departures, and the journey (2) for its tracks. Those two are
+# timed from now, so their status bar tells the real time.
 mkdir -p "$SHOTS" "$THUMBS"
 for n in 1 2 3 4 5 6 7; do
     xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
     xcrun simctl launch "$UDID" "$BUNDLE" -rail-screenshot "$n" \
         -AppleLanguages "(it)" -AppleLocale it_IT >/dev/null
-    if [[ $n == 5 ]]; then sleep 14; else sleep 10; fi
+    if [[ $n == 2 || $n == 5 ]]; then clock=$(date +%-H:%M); else clock="9:41"; fi
+    xcrun simctl status_bar "$UDID" override --time "$clock"
+    case $n in 2) sleep 25 ;; 5) sleep 14 ;; *) sleep 10 ;; esac
     xcrun simctl io "$UDID" screenshot --type=png "$SHOTS/$n.png" >/dev/null 2>&1
     title="${TITLES[$n]}"
     BEZELS="$BEZELS" "$BUILD_DIR/thumbnail" "iPhone 18 Pro" "$SHOTS/$n.png" "$THUMBS/$n.png" \

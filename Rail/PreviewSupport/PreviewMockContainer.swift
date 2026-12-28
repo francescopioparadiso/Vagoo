@@ -216,6 +216,8 @@ extension PreviewMockData {
         ]
         passes.forEach { context.insert($0) }
 
+        // the profile counts from a context of its own, which only sees what is saved
+        try? context.save()
         return container
     }
 

@@ -103,13 +103,13 @@ struct Onboarding: View {
             switch step {
             case .welcome:
                 AppIconView()
-                heading("Welcome to Rail", "Live trains: times, platforms and seats.")
+                heading("Welcome to Vagoo", "Live trains: times, platforms and seats.")
             case .trains:
                 SearchDemo()
-                heading("Add Your Trains", "Search by station or train number. Rail keeps times, delays and platforms up to date.")
+                heading("Add Your Trains", "Search by station or train number. Vagoo keeps times, delays and platforms up to date.")
             case .assistant:
                 AssistantDemo()
-                heading("Ask Rail", "Describe your trip: it finds the trains, compares prices and answers about your journeys.")
+                heading("Ask Vagoo", "Describe your trip: it finds the trains, compares prices and answers about your journeys.")
             case .live:
                 LockScreenDemo()
                 heading("On the Lock Screen", "From an hour before departure: the next stop, its platform and your seat.")

@@ -7,7 +7,7 @@ import CoreData
 /// `PreviewMockData` instead of the user's store, touches no network for the
 /// journeys, and opens straight on screen N:
 ///
-///   1 Today   2 a journey   3 Today reading the mailboxes   4 Choose Train
+///   1 Today   2 a journey under way   3 Today reading the mailboxes   4 Choose Train
 ///   5 Station board   6 Passes   7 Profile
 ///   8 a busy day with a journey open, for the iPhone Duo opened out
 ///   9 Today with a train per situation (under way, arrived, not departed, cancelled),
@@ -27,6 +27,9 @@ enum ScreenshotMode {
     }()
 
     static var isActive: Bool { scene != nil }
+
+    /// The scenes whose trains are timed from the launch, so one is under way at any hour
+    static var isTimedFromNow: Bool { scene == 2 || scene == 9 }
 }
 
 /// The main screen on the mock data, with whatever the scene needs on top of it,
@@ -37,7 +40,7 @@ struct ScreenshotRoot: View {
     private let solutions = PreviewMockData.chooseTrainSolutions()
 
     var body: some View {
-        ContentView(previewNow: scene == 9 ? nil : PreviewMockData.moment)
+        ContentView(previewNow: ScreenshotMode.isTimedFromNow ? nil : PreviewMockData.moment)
             .sheet(isPresented: .constant((4...7).contains(scene))) { sheet }
             .task {
                 // the journey is pushed the way a tapped link pushes it

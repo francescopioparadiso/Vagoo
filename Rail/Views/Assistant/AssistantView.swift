@@ -60,7 +60,7 @@ struct AssistantView: View {
             .background(appBackgroundColor)
             .overlay { if chat.messages.isEmpty { welcome } }
             .safeAreaBar(edge: .bottom) { inputBar }
-            .navigationTitle("Ask Rail")
+            .navigationTitle("Ask Vagoo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

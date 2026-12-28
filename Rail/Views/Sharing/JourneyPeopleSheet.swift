@@ -71,7 +71,7 @@ struct JourneyPeopleSheet: View {
 
                 if let invitation {
                     Section {
-                        ShareLink(item: invitation, preview: SharePreview("Rail", image: Self.icon)) {
+                        ShareLink(item: invitation, preview: SharePreview("Vagoo", image: Self.icon)) {
                             Label("Send Invitation", systemImage: "paperplane")
                         }
                     } footer: {

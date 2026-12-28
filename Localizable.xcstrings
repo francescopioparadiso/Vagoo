@@ -140,12 +140,12 @@
         }
       }
     },
-    "Ask Rail" : {
+    "Ask Vagoo" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chiedi a Rail"
+            "value" : "Chiedi a Vagoo"
           }
         }
       }
@@ -830,12 +830,12 @@
         }
       }
     },
-    "Alerts are scheduled on this device from the times Rail last saw. Open the app to pick up new delays." : {
+    "Alerts are scheduled on this device from the times Vagoo last saw. Open the app to pick up new delays." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli avvisi vengono programmati su questo dispositivo in base agli ultimi orari visti da Rail. Apri l’app per aggiornarli con i nuovi ritardi."
+            "value" : "Gli avvisi vengono programmati su questo dispositivo in base agli ultimi orari visti da Vagoo. Apri l’app per aggiornarli con i nuovi ritardi."
           }
         }
       }
@@ -2055,12 +2055,12 @@
         }
       }
     },
-    "Search by station or train number. Rail keeps times, delays and platforms up to date." : {
+    "Search by station or train number. Vagoo keeps times, delays and platforms up to date." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerca per stazione o numero del treno. Rail tiene aggiornati orari, ritardi e binari."
+            "value" : "Cerca per stazione o numero del treno. Vagoo tiene aggiornati orari, ritardi e binari."
           }
         }
       }
@@ -2115,12 +2115,12 @@
         }
       }
     },
-    "Welcome to Rail" : {
+    "Welcome to Vagoo" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ti diamo il benvenuto in Rail"
+            "value" : "Ti diamo il benvenuto in Vagoo"
           }
         }
       }
@@ -3066,22 +3066,12 @@
         }
       }
     },
-    "Rail needs permission to send notifications to warn you before a departure or an arrival. Please enable it in Settings." : {
+    "Rate Vagoo" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rail ha bisogno del permesso di inviare notifiche per avvisarti prima di una partenza o di un arrivo. Attivalo in Impostazioni."
-          }
-        }
-      }
-    },
-    "Rate Rail" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valuta Rail"
+            "value" : "Valuta Vagoo"
           }
         }
       }
@@ -4078,6 +4068,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fino a %@"
+          }
+        }
+      }
+    },
+    "Vagoo needs permission to send notifications to warn you before a departure or an arrival. Please enable it in Settings." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vagoo ha bisogno del permesso di inviare notifiche per avvisarti prima di una partenza o di un arrivo. Attivalo in Impostazioni."
           }
         }
       }

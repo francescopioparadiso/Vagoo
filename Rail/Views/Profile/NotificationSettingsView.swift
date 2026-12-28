@@ -24,7 +24,7 @@ struct NotificationSettingsView: View {
                         if newValue { enableAlerts() } else { removeAll() }
                     }
             } footer: {
-                Text("Alerts are scheduled on this device from the times Rail last saw. Open the app to pick up new delays.")
+                Text("Alerts are scheduled on this device from the times Vagoo last saw. Open the app to pick up new delays.")
             }
 
             if profile.resolvedNotificationSettings.isEnabled {
@@ -92,7 +92,7 @@ struct NotificationSettingsView: View {
             }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("Rail needs permission to send notifications to warn you before a departure or an arrival. Please enable it in Settings.")
+            Text("Vagoo needs permission to send notifications to warn you before a departure or an arrival. Please enable it in Settings.")
         }
     }
 

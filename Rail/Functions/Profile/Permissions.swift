@@ -7,12 +7,17 @@ import SwiftUI
 enum Permission: CaseIterable {
     case calendar, contacts, notifications, location
 
-    var title: LocalizedStringKey {
+    /// By name, in the language of the device.
+    static var sorted: [Permission] {
+        allCases.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    var title: String {
         switch self {
-        case .calendar: "Calendar"
-        case .contacts: "Contacts"
-        case .notifications: "Notifications"
-        case .location: "Location"
+        case .calendar: String(localized: "Calendar")
+        case .contacts: String(localized: "Contacts")
+        case .notifications: String(localized: "Notifications")
+        case .location: String(localized: "Location")
         }
     }
 

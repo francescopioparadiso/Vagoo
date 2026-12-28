@@ -15,7 +15,7 @@ struct RailApp: App {
 
     let container: NSPersistentContainer = {
         // a screenshot run never opens the user's store
-        if ScreenshotMode.scene == 9 { return PreviewMockData.makeStatusContainer() }
+        if ScreenshotMode.isTimedFromNow { return PreviewMockData.makeStatusContainer() }
         if ScreenshotMode.isActive { return PreviewMockData.makeContainer(showcase: ScreenshotMode.scene == 8) }
         do {
             return try AppStore.makeContainer()

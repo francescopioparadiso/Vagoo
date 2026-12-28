@@ -7,7 +7,7 @@ import ActivityKit
 /// helps to reproduce it.
 enum ReportEmail {
     static let address = "francesco@francescoparadiso.com"
-    static let subject = "Rail - report"
+    static let subject = "Vagoo - report"
 
     /// A `mailto:` link, which opens whichever mail app the user has set as default.
     @MainActor
@@ -49,7 +49,7 @@ enum ReportEmail {
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
 
         return [
-            ("App", "\(bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Rail") \(version) (\(build))"),
+            ("App", "\(bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Vagoo") \(version) (\(build))"),
             ("Bundle ID", bundle.bundleIdentifier ?? "?"),
             ("Build type", isDebug ? "Debug" : (isTestFlight ? "TestFlight" : "App Store")),
             ("Device", "\(modelIdentifier) (\(device.model))"),

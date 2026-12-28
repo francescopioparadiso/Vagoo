@@ -99,7 +99,7 @@ final class JourneySharing {
         let share = CKShare(rootRecord: journey)
         share.publicPermission = .none
         // what iCloud calls the invitation wherever its link is shown
-        share[CKShare.SystemFieldKey.title] = "Rail"
+        share[CKShare.SystemFieldKey.title] = "Vagoo"
         share[CKShare.SystemFieldKey.thumbnailImageData] = appIcon?.pngData()
         return share
     }

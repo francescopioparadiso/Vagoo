@@ -250,7 +250,7 @@ struct ProfileView: View {
                 } label: {
                     // text in primary like the rows above, the icon keeping the tint
                     Label {
-                        Text("Rate Rail")
+                        Text("Rate Vagoo")
                             .foregroundStyle(Color.primary)
                     } icon: {
                         Image(systemName: "star")

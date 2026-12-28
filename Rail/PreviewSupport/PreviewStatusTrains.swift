@@ -32,7 +32,7 @@ extension PreviewMockData {
             ("Roma Termini", -25, "4")
         ])
         // under way, 3 minutes late
-        insertStatusTrain(into: context, "REG", "3224", provider: "trenitalia", delay: 3, calls: [
+        insertStatusTrain(into: context, "REG", "3224", id: detailsTrainID, provider: "trenitalia", delay: 3, calls: [
             ("Cuneo", -40, "3"), ("Centallo", -30, "1"), ("Fossano", -21, "4"), ("Savigliano", -13, "2"),
             ("Cavallermaggiore", -6, "1"), ("Carmagnola", 8, "3"), ("Torino Lingotto", 26, "2"),
             ("Torino Porta Nuova", 33, "14")
@@ -53,12 +53,12 @@ extension PreviewMockData {
     /// Each call: the station, its departure in minutes from now, and the platform
     @MainActor
     private static func insertStatusTrain(
-        into context: NSManagedObjectContext, _ logo: String, _ number: String, provider: String, delay: Int = 0, isCancelled: Bool = false, hasSeats: Bool = true,
+        into context: NSManagedObjectContext, _ logo: String, _ number: String, id: UUID = UUID(), provider: String, delay: Int = 0, isCancelled: Bool = false, hasSeats: Bool = true,
         calls: [(name: String, minutes: Int, platform: String)]
     ) {
         let now = Date()
         let train = Train(
-            id: UUID(), logo: logo, number: number, identifier: "\(logo)\(number)", provider: provider,
+            id: id, logo: logo, number: number, identifier: "\(logo)\(number)", provider: provider,
             last_update_time: now, delay: delay, direction: calls.last?.name ?? "",
             issue: isCancelled ? "Treno cancellato" : ""
         )
