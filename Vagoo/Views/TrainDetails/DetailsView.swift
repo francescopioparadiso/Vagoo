@@ -52,7 +52,6 @@ struct DetailsView: View {
     @State private var isLeaving = false
     @State private var hasAppeared = false
     @State private var detailsHeight: CGFloat = 200
-    @State private var panelHeight: CGFloat = 0
     @State private var safeBottom: CGFloat = 0
     @State var routeDistanceKm: Int?
     @State var isRefreshing = false
@@ -217,16 +216,18 @@ struct DetailsView: View {
     }
 
     /// The details in a sheet over the map; on a wide window alone, with the map beside them.
+    /// A train on a station board has no map at all.
     @ViewBuilder
     private var screen: some View {
-        if let journeyMap {
+        if isPreview {
             detailsPanel
                 .navigationBarTitleDisplayMode(.inline)
-                .onChange(of: mapContent, initial: true) { _, content in
-                    if let content { journeyMap.content = content }
-                }
+        } else if let journeyMap {
+            detailsPanel
+                .navigationBarTitleDisplayMode(.inline)
+                .onChange(of: mapContent, initial: true) { _, content in journeyMap.content = content }
                 .onChange(of: journeyMap.request) { _, request in
-                    guard !isPreview, let request else { return }
+                    guard let request else { return }
                     journeyMap.request = nil
                     answer(request)
                 }
@@ -238,9 +239,9 @@ struct DetailsView: View {
     private var mapWithDetails: some View {
         TrainMapView(
             stops: mapStops,
-            coveredHeight: usesSheet ? sheetHeight + safeBottom : panelHeight + safeBottom,
-            isCovered: usesSheet && isSheetExpanded,
-            usesLocation: !isPreview,
+            coveredHeight: sheetHeight + safeBottom,
+            isCovered: isSheetExpanded,
+            usesLocation: true,
             framing: $framing,
             isShown: hasAppeared,
             onSelect: { stop in
@@ -249,24 +250,13 @@ struct DetailsView: View {
             onBuy: canBuy ? { isBuying = true } : nil
         )
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
-        // the details sit in a sheet that stays over the map, or in a panel where a sheet
-        // would cover the button under it
-        .sheet(isPresented: .constant(usesSheet && !isLeaving)) {
+        // the details sit in a sheet that stays over the map
+        .sheet(isPresented: .constant(!isLeaving)) {
             detailsPanel
                 .presentationDetents([.height(sheetHeight), .large], selection: sheetDetent)
                 .presentationBackgroundInteraction(.enabled(upThrough: .height(sheetHeight)))
                 .presentationDragIndicator(.visible)
                 .interactiveDismissDisabled()
-        }
-        .overlay(alignment: .bottomLeading) {
-            if !usesSheet {
-                detailsPanel
-                    .frame(maxWidth: 480, maxHeight: 360)
-                    .clipShape(.rect(cornerRadius: 32))
-                    .background { Color.clear.glassEffect(.regular, in: .rect(cornerRadius: 32)) }
-                    .padding(.horizontal, 8)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
-            }
         }
     }
 
@@ -354,9 +344,9 @@ struct DetailsView: View {
 
     // MARK: - Map beside the details
 
-    /// What the map of a wide window shows of this journey: nothing of one on a board.
-    private var mapContent: JourneyMap.Content? {
-        isPreview ? nil : .init(trainID: train.id, stops: mapStops, canBuy: canBuy)
+    /// What the map of a wide window shows of this journey.
+    private var mapContent: JourneyMap.Content {
+        .init(trainID: train.id, stops: mapStops, canBuy: canBuy)
     }
 
     private func answer(_ request: JourneyMap.Request) {
@@ -369,7 +359,7 @@ struct DetailsView: View {
 
     // MARK: - Sheet
 
-    /// A journey browsed off a board has a button of its own at the bottom.
+    /// Whether the details are in the sheet over the map.
     private var usesSheet: Bool { !isPreview && journeyMap == nil }
 
     /// Just the details, alerts included, down to where the stops begin. The sheet adds the
@@ -388,7 +378,6 @@ struct DetailsView: View {
     private var detailsPanel: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                // in the panel the two would lie on each other without a stack of their own
                 VStack {
                     details
                         .id("details")

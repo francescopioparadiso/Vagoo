@@ -99,28 +99,16 @@ struct StationBoardView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                if station != nil {
-                    kindPicker
+            boardContent
+            // floats over the trains, which blur as they scroll under it
+            .safeAreaBar(edge: .top, spacing: 0) { kindPicker }
+            // absent for a stop's own board, which already knows its station
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                if referenceDate == nil {
+                    stationSearch
                 }
-
-                boardContent
             }
-            // the system search field, pinned under the title rather than left to
-            // collapse into the toolbar — absent for a stop's own board, which
-            // already knows its station and has nothing to search for
-            .applyingIf(referenceDate == nil) {
-                $0.searchable(
-                    text: $stationText,
-                    placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Station"
-                )
-                .searchFocused($isEditingStation)
-                .onSubmit(of: .search) { adoptFirstSuggestion() }
-                // just the letters: the stations are suggested by the bar over them
-                .autocorrectionDisabled()
-                .keyboardType(.asciiCapable)
-            }
+            .scrollDismissesKeyboard(.interactively)
             // A station name is data and the fallback is a phrase, so each is passed
             // as the kind of Text it actually is.
             .navigationTitle(station.map { Text(verbatim: $0.name) } ?? Text("Timetable"))
@@ -142,25 +130,8 @@ struct StationBoardView: View {
                     kind: kind
                 )
             }
-            // sits above the keyboard while a station is being typed, exactly as
-            // it does in the Add Train form
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if isEditingStation, !displayedSuggestions.isEmpty {
-                    StationSuggestionsBar(
-                        suggestions: displayedSuggestions,
-                        isNearby: showsNearbyStations,
-                        onSelect: select
-                    )
-                        .padding(.horizontal)
-                        .padding(.vertical, 8)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
             .animation(.snappy, value: displayedSuggestions)
             .animation(.snappy, value: station)
-            // .container only: ignoring the keyboard region too would leave the
-            // station suggestion bar stranded behind the keyboard
-            .ignoresSafeArea(.container, edges: .bottom)
         }
         .onAppear {
             // nothing to type when the station is already known
@@ -228,9 +199,67 @@ struct StationBoardView: View {
 
     private var kindPicker: some View {
         SegmentedPicker(selection: $kind, values: StationBoardKind.allCases, title: \.title)
+            // a full blur: through plain glass the rows stay readable in dark mode
+            .background(.regularMaterial, in: .capsule)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            // the page's own colour fades the rows out behind the title
+            .background {
+                LinearGradient(
+                    colors: [appBackgroundColor, appBackgroundColor.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea(edges: .top)
+            }
+    }
+
+    /// The search field at the bottom, with the stations to choose from over it
+    /// while one is being typed.
+    private var stationSearch: some View {
+        VStack(spacing: 8) {
+            if isEditingStation, !displayedSuggestions.isEmpty {
+                StationSuggestionsBar(
+                    suggestions: displayedSuggestions,
+                    isNearby: showsNearbyStations,
+                    onSelect: select
+                )
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .fontWeight(.medium)
+                    .accessibilityHidden(true)
+
+                TextField("Station", text: $stationText)
+                    .focused($isEditingStation)
+                    .submitLabel(.search)
+                    .onSubmit { adoptFirstSuggestion() }
+                    // just the letters: the stations are suggested by the bar over them
+                    .autocorrectionDisabled()
+                    .keyboardType(.asciiCapable)
+
+                if !stationText.isEmpty {
+                    Button("Clear", systemImage: "xmark.circle.fill") {
+                        stationText = ""
+                        isEditingStation = true
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                }
+            }
+            .fontDesign(appFontDesign)
+            .padding(.horizontal, 16)
+            .frame(height: 48)
+            // a touch anywhere on the field starts typing
+            .contentShape(.capsule)
+            .onTapGesture { isEditingStation = true }
+            .glassEffect(.regular.interactive(), in: .capsule)
+        }
         .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
+        .padding(.vertical, 8)
     }
 
     @ViewBuilder
@@ -271,6 +300,7 @@ struct StationBoardView: View {
             .scrollEdgeEffectStyle(.soft, for: .all)
             .listStyle(.insetGrouped)
             .scrollIndicators(.hidden)
+            .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, 24, for: .scrollContent)
         }
     }
@@ -280,10 +310,19 @@ struct StationBoardView: View {
         systemImage: String,
         description: LocalizedStringKey
     ) -> some View {
-        ContentUnavailableView(title, systemImage: systemImage, description: Text(description))
-            .foregroundStyle(Color.secondary)
-            .fontDesign(appFontDesign)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // over the keyboard of a short screen there is only room for the words
+        ViewThatFits(in: .vertical) {
+            ContentUnavailableView(title, systemImage: systemImage, description: Text(description))
+                .fixedSize(horizontal: false, vertical: true)
+            ContentUnavailableView {
+                Text(title).font(.title2.bold())
+            } description: {
+                Text(description)
+            }
+        }
+        .foregroundStyle(Color.secondary)
+        .fontDesign(appFontDesign)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: - Actions

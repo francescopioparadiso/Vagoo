@@ -1091,6 +1091,16 @@
         }
       }
     },
+    "Clear" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella"
+          }
+        }
+      }
+    },
     "Clear a filter to see more journeys." : {
       "localizations" : {
         "it" : {
