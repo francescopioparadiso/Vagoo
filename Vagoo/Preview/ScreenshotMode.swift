@@ -9,9 +9,7 @@ import CoreData
 ///
 ///   1 Today   2 a journey under way   3 Today reading the mailboxes   4 Choose Train
 ///   5 Station board   6 Passes   7 Profile
-///   8 a busy day with a journey open, for the iPhone Duo opened out
-///  10 the mailboxes being read with a journey open, for the iPhone Duo opened out
-///   9 Today with a train per situation (under way, arrived, not departed, cancelled),
+///   8 Today with a train per situation (under way, arrived, not departed, cancelled),
 ///     to try the details by hand: not one of the App Store screenshots
 ///
 /// Release builds never read the argument, so `scene` is always nil there.
@@ -30,17 +28,15 @@ enum ScreenshotMode {
     static var isActive: Bool { scene != nil }
 
     /// The scenes whose trains are timed from the launch, so one is under way at any hour
-    static var isTimedFromNow: Bool { scene == 2 || scene == 9 || scene == 10 }
+    static var isTimedFromNow: Bool { scene == 2 || scene == 8 }
 
-    static var isReadingMailboxes: Bool { scene == 3 || scene == 10 }
+    static var isReadingMailboxes: Bool { scene == 3 }
 
     /// The journey the scene opens
     @MainActor
     static var openTrainID: UUID? {
         switch scene {
         case 2: PreviewMockData.detailsTrainID
-        case 8: PreviewMockData.arrivedTrainID
-        case 10: PreviewMockData.bookedTrainID
         default: nil
         }
     }

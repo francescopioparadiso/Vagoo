@@ -48,7 +48,7 @@ Rail ora si chiama **Vagoo**. I viaggi, i biglietti e gli abbonamenti già salva
 * **Widget "Liquid Glass":** Widget per la Home Screen con design in vetro smerigliato per mostrare lo stato dell'abbonamento, i biglietti imminenti o il prossimo viaggio a colpo d'occhio.
 * **Introduzione:** Al primo avvio, pagine animate mostrano ricerca, assistente, Live Activity, avvisi, biglietti dalle email, profilo e persone invitate dai Contatti.
 * **Live Activity:** Il viaggio in corso, su sfondo smerigliato leggibile con ogni wallpaper, sulla Schermata di Blocco e nella Dynamic Island, con conto alla rovescia, binario, ritardi e posto; un solo viaggio attivo alla volta.
-* **iPhone Duo:** Layout dedicato al pieghevole: barra laterale accanto al bordo da chiuso, elenco e dettagli affiancati da aperto.
+* **iPhone Duo:** Layout dedicato al pieghevole: barra laterale accanto al bordo da chiuso, a sinistra l’elenco o il viaggio, a destra la mappa da aperto.
 * **Monitoraggio Live:** Tracking in tempo reale di orari, ritardi, binari e cancellazioni con calcolo dinamico dei tempi effettivi.
 * **Gestione Gruppi ("I tuoi Posti"):** Organizzazione e visualizzazione delle carrozze e dei posti a sedere per tutti i compagni di viaggio.
 * **Segui il viaggio:** Invita una persona con la sua email o il suo numero iCloud: apre il link che le mandi e vede il treno nella sua lista "Oggi", fino a fine giornata.
@@ -102,7 +102,7 @@ L'app si chiamava Rail: i suoi identificativi (`com.francescoparadis.Rail`, `iCl
 
 `scripts/screenshots.sh` crea gli screenshot, in italiano e su dati inventati (nessun account necessario), con cornice e titolo, in `Images/Screenshots/`: `pro` per iPhone 18 Pro (1206 × 2622), `open` per iPhone Duo aperto (2853 × 2007), entrambi se non indichi nulla. I titoli e i nomi dei simulatori sono in cima allo script (le parole tra `*asterischi*` vanno in New York corsivo). Le cornici ufficiali Apple (Apple Design Resources) vengono scaricate la prima volta in `~/Library/Caches/vagoo-bezels`, fuori dal repository.
 
-`swift scripts/banners.swift` crea le immagini di intestazione (3840 × 1646) e dei risultati di ricerca (3840 × 2560) in `Images/Banners/`: una griglia di simboli SF con le funzioni in rosso e l'icona dell'app, ricavata da `Vagoo/AppIcon.icon`.
+`swift scripts/banners.swift` crea le immagini di intestazione (3840 × 1646) e dei risultati di ricerca (3840 × 2560) in `Images/Banners/`: un viaggio che attraversa una mappa ferroviaria, con fermate, binari e il treno in corsa; `safe` disegna anche l’area sicura di Apple.
 
 ## 📄 Licenza
 

@@ -16,7 +16,7 @@ struct VagooApp: App {
     let container: NSPersistentContainer = {
         // a screenshot run never opens the user's store
         if ScreenshotMode.isTimedFromNow { return PreviewMockData.makeStatusContainer() }
-        if ScreenshotMode.isActive { return PreviewMockData.makeContainer(showcase: ScreenshotMode.scene == 8) }
+        if ScreenshotMode.isActive { return PreviewMockData.makeContainer() }
         do {
             return try AppStore.makeContainer()
         } catch {

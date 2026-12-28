@@ -14,7 +14,6 @@ struct TodayView: View {
     @Binding var ticketSeatID: UUID?
     @Binding var showTicketView: Bool
     @Binding var searchText: String
-    @Environment(\.sidebarBackground) private var sidebarBackground
     @Binding var navigationPath: [Train]
     var isActive: Bool = true
 
@@ -116,16 +115,15 @@ struct TodayView: View {
                             .equatable()
                             .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
-                            .listRowBackground(trainRowBackground(isSelected: sidebarBackground != nil && navigationPath.last?.id == entry.item.train.id))
+                            .listRowBackground(appCardColor)
 
-                            // The layover under a connected train is a row of its own, so the
-                            // selected train's background ends above it.
+                            // the layover under a connected train is a row of its own
                             if let connection = entry.item.connection {
                                 ConnectionDivider(minutes: connection.totalMinutes)
                                     .padding(.horizontal, 12)
                                     .listRowInsets(EdgeInsets())
                                     .listRowSeparator(.hidden)
-                                    .listRowBackground(trainRowBackground(isSelected: false))
+                                    .listRowBackground(appCardColor)
                                     .deleteDisabled(true)
                             }
                         }
@@ -137,7 +135,6 @@ struct TodayView: View {
                 .listStyle(.insetGrouped)
                 // lets the layover row be as thin as its line
                 .environment(\.defaultMinListRowHeight, 1)
-                .scrollContentBackground(sidebarBackground == nil ? .automatic : .hidden)
             }
         }
         .refreshable {

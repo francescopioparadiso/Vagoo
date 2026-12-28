@@ -42,12 +42,18 @@ struct TrainMapView: View {
     let isCovered: Bool
     /// Whether the phone may be on this train: never on one browsed off a board.
     let usesLocation: Bool
+    /// The map beside the list: with no stops it is on the whole country, and its buttons
+    /// are together on the right, clear of the map's own label.
+    var showsCountry = false
     @Binding var framing: MapFraming
     /// The screen is done sliding in.
     let isShown: Bool
     let onSelect: (MapStop) -> Void
     /// Opens the website that sells the ticket: nil when there is nothing to buy.
     let onBuy: (() -> Void)?
+
+    /// Keeps a button 48 high concentric with the corner of the iPhone Duo's screen, 55 round.
+    static let cornerInset: CGFloat = 55 - 48 / 2
 
     @State private var buyButtonWidth: CGFloat = 0
     @State private var legs: [TrackLeg] = []
@@ -108,6 +114,7 @@ struct TrainMapView: View {
             train: trainCoordinate,
             speed: speed,
             framed: framing == .current ? current : stops,
+            showsCountry: showsCountry,
             coveredHeight: coveredHeight,
             hasButton: showsButton,
             buyButtonWidth: onBuy == nil ? 0 : buyButtonWidth,
@@ -133,16 +140,18 @@ struct TrainMapView: View {
         .overlay {
             GeometryReader { geo in
                 HStack {
+                    if showsCountry { Spacer() }
                     if showsButton { framingButton.transition(.scale.combined(with: .opacity)) }
-                    Spacer()
+                    if !showsCountry { Spacer() }
                     if let onBuy { buyButton(onBuy).transition(.scale.combined(with: .opacity)) }
                 }
                 .animation(.smooth, value: showsButton)
                 .animation(.smooth, value: onBuy == nil)
                 .frame(maxHeight: .infinity, alignment: .bottom)
-                .padding(.horizontal, 16)
-                .padding(.bottom, max(coveredHeight - geo.safeAreaInsets.bottom, 0) + 12)
+                .padding(.horizontal, showsCountry ? Self.cornerInset : 16)
+                .padding(.bottom, showsCountry ? Self.cornerInset : max(coveredHeight - geo.safeAreaInsets.bottom, 0) + 12)
             }
+            .ignoresSafeArea(edges: showsCountry ? [.bottom, .trailing] : [])
         }
         .task(id: route.map(\.id)) {
             let points = route.map(\.coordinate)

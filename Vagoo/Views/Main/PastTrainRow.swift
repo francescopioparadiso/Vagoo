@@ -18,8 +18,6 @@ struct PastTrainRow: View, Equatable {
 
     // MARK: - Body
 
-    @Environment(\.selectTrain) private var selectTrain
-
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
@@ -27,17 +25,11 @@ struct PastTrainRow: View, Equatable {
                     .padding(.top, isFirst ? 4 : item.topPadding + Self.ruleGap)
                     .padding(.bottom, isLast ? 4 : item.bottomPadding + Self.ruleGap)
 
-                if selectTrain == nil {
-                    NavigationLink(value: item.train) {
-                        EmptyView()
-                    }
-                    .buttonStyle(.plain)
-                    .opacity(0)
+                NavigationLink(value: item.train) {
+                    EmptyView()
                 }
-            }
-            .applyingIf(selectTrain != nil) { row in
-                row.contentShape(Rectangle())
-                    .onTapGesture { selectTrain?(item.train) }
+                .buttonStyle(.plain)
+                .opacity(0)
             }
 
             if showsDivider {

@@ -16,6 +16,8 @@ struct RouteMap: UIViewRepresentable {
     let speed: Int
     /// The stops to keep in view.
     let framed: [MapStop]
+    /// With none of them, the whole country is.
+    let showsCountry: Bool
     let coveredHeight: CGFloat
     /// The button over the sheet is there, at the left.
     let hasButton: Bool
@@ -178,6 +180,9 @@ struct RouteMap: UIViewRepresentable {
 
         // MARK: Framing
 
+        /// The corners of Italy, from the Aosta Valley to Lampedusa and Otranto.
+        private static let country = [CLLocationCoordinate2D(latitude: 47.1, longitude: 6.6), CLLocationCoordinate2D(latitude: 36.6, longitude: 18.5)]
+
         @objc func mapMoved(_ recognizer: UIGestureRecognizer) {
             // a tap has no beginning, just its end
             if recognizer.state == .began || recognizer is UITapGestureRecognizer, parent.framing != .free {
@@ -190,25 +195,32 @@ struct RouteMap: UIViewRepresentable {
         /// Fits the stops asked for between the toolbar and the sheet, when they or the room change.
         func frame(_ map: SizedMapView, animated: Bool) {
             guard map.bounds.width > 0 else { return }
+            if parent.showsCountry {
+                // the map's own label right in the corner, over the home indicator's room
+                map.insetsLayoutMarginsFromSafeArea = false
+                map.layoutMargins = UIEdgeInsets(top: map.safeAreaInsets.top, left: map.safeAreaInsets.left, bottom: 0, right: map.safeAreaInsets.right)
+            }
             guard parent.framing != .free else {
                 lastFrame = []
                 return
             }
-            let key = parent.framed.map(\.id) + ["\(map.bounds.size) \(parent.coveredHeight)"]
-            guard key != lastFrame, !parent.framed.isEmpty else { return }
+            let key = parent.framed.map(\.id) + ["\(map.bounds.size) \(map.safeAreaInsets.left) \(parent.coveredHeight)"]
+            guard key != lastFrame, !parent.framed.isEmpty || parent.showsCountry else { return }
             let isFirst = lastFrame == nil
             lastFrame = key
 
-            var box = parent.framed.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: MKMapPoint($1.coordinate), size: MKMapSize())) }
+            let places = parent.framed.isEmpty ? Self.country : parent.framed.map(\.coordinate)
+            var box = places.reduce(MKMapRect.null) { $0.union(MKMapRect(origin: MKMapPoint($1), size: MKMapSize())) }
             // never closer than a few kilometres, even for two neighbouring stations
-            let least = 3_000 * MKMapPointsPerMeterAtLatitude(parent.framed[0].latitude)
+            let least = 3_000 * MKMapPointsPerMeterAtLatitude(places[0].latitude)
             box = box.insetBy(dx: min((box.width - least) / 2, 0), dy: min((box.height - least) / 2, 0))
             // what the sheet covers, over the home indicator
             let covered = max(parent.coveredHeight - map.safeAreaInsets.bottom, 0)
             // on top of the bars, which the map keeps clear of by itself
             map.setVisibleMapRect(
                 box,
-                edgePadding: UIEdgeInsets(top: 60, left: 56, bottom: covered + 32, right: 56),
+                // the country has no names around it to leave room for
+                edgePadding: parent.framed.isEmpty ? .zero : UIEdgeInsets(top: 60, left: 56, bottom: covered + 32, right: 56),
                 animated: animated && !isFirst)
         }
 
@@ -235,11 +247,18 @@ struct RouteMap: UIViewRepresentable {
 
             var seen = Set<ObjectIdentifier>()
             var full: [CGPoint] = []
+            // the list beside a wide map lies over its left side
+            let visible = map.bounds.inset(by: UIEdgeInsets(top: 0, left: map.safeAreaInsets.left, bottom: 0, right: map.safeAreaInsets.right))
             // no name under the buttons over the sheet
-            let buttonsTop = map.bounds.height - parent.coveredHeight - 60, buyWidth = parent.buyButtonWidth
+            let buyWidth = parent.buyButtonWidth, inset = TrainMapView.cornerInset
+            let buttonsTop = map.bounds.height - (parent.showsCountry ? inset + 48 : parent.coveredHeight + 60)
+            let buyX = (parent.showsCountry ? map.bounds.maxX - inset : visible.maxX - 16) - buyWidth
             var taken: [CGRect] = []
-            if parent.hasButton { taken.append(CGRect(x: 16, y: buttonsTop, width: 48, height: 48)) }
-            if buyWidth > 0 { taken.append(CGRect(x: map.bounds.width - 16 - buyWidth, y: buttonsTop, width: buyWidth, height: 48)) }
+            if parent.hasButton {
+                let x = parent.showsCountry ? buyX - (buyWidth > 0 ? 8 : 0) - 48 : visible.minX + 16
+                taken.append(CGRect(x: x, y: buttonsTop, width: 48, height: 48))
+            }
+            if buyWidth > 0 { taken.append(CGRect(x: buyX, y: buttonsTop, width: buyWidth, height: 48)) }
             if isTrainShown, let view = map.view(for: train) as? TrainAnnotationView {
                 taken.append(CGRect(center: map.convert(train.coordinate, toPointTo: map), size: view.capsuleSize))
             }
@@ -259,7 +278,7 @@ struct RouteMap: UIViewRepresentable {
             strokeLines(on: map)
 
             // clear of the bar at the top; the sheet has its own room at the bottom
-            let screen = map.bounds.insetBy(dx: 4, dy: 0)
+            let screen = visible.insetBy(dx: 4, dy: 0)
             let top = map.safeAreaInsets.top
             /// Whether the name found its place, or needs none.
             func place(_ view: StopAnnotationView, at point: CGPoint, onEverySide: Bool) -> Bool {
@@ -271,7 +290,7 @@ struct RouteMap: UIViewRepresentable {
                 var spots = [CGPoint(x: 17, y: -size.height / 2), CGPoint(x: -17 - size.width, y: -size.height / 2)]
                 if onEverySide {
                     // over or under its stop, a name slides sideways to stay on screen
-                    let middle = min(max(point.x - size.width / 2, 8), map.bounds.width - 8 - size.width) - point.x
+                    let middle = min(max(point.x - size.width / 2, visible.minX + 8), visible.maxX - 8 - size.width) - point.x
                     spots += [CGPoint(x: middle, y: -17 - size.height), CGPoint(x: middle, y: 17)]
                 }
                 for spot in spots {
@@ -343,11 +362,14 @@ struct RouteMap: UIViewRepresentable {
 final class SizedMapView: MKMapView {
     var onResize: (() -> Void)?
     private var lastSize = CGSize.zero
+    /// The list beside a wide map lies over its side: its width shows only here.
+    private var lastLeftInset: CGFloat = 0
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard bounds.size != lastSize else { return }
+        guard bounds.size != lastSize || safeAreaInsets.left != lastLeftInset else { return }
         lastSize = bounds.size
+        lastLeftInset = safeAreaInsets.left
         // once the layout is over: framed in the middle of it, the map and its annotations part
         DispatchQueue.main.async { self.onResize?() }
     }

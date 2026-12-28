@@ -23,9 +23,6 @@ phone=(
     "6|Aggiungi gli|*abbonamenti*"
     "7|*Profilo,*|tutto tuo!"
 )
-# opened out, the list always has a journey beside it
-duo=("8${phone[1]#1}" $phone[2] "10${phone[3]#3}" $phone[4,7])
-
 # Apple's bezels (Apple Design Resources), downloaded the first time: their licence allows them in marketing
 # images, not in a public repository.
 fetch_bezel() {    # <dmg> <path in the dmg> <saved name>
@@ -89,11 +86,11 @@ simulator() {    # <name> <device> <scene lines…>
     for line in "$@"; do
         n=$((n + 1)); scene="${line%%|*}"
         launch "$scene"
-        # The journeys (2, 10) and the board (5) are timed from now, so their status bar tells the real time. The
-        # journeys also wait for their tracks, the board for its live departures.
-        if [[ $scene == (2|5|10) ]]; then clock=$(date +%-H:%M); else clock="9:41"; fi
+        # The journey (2) and the board (5) are timed from now, so their status bar tells the real time. The
+        # journey also waits for its track, the board for its live departures.
+        if [[ $scene == (2|5) ]]; then clock=$(date +%-H:%M); else clock="9:41"; fi
         status "$clock"
-        case $scene in 2) sleep 25 ;; 8|10) sleep 45 ;; 5) sleep 14 ;; *) sleep 15 ;; esac
+        case $scene in 2) sleep 25 ;; 5) sleep 14 ;; *) sleep 15 ;; esac
         # An account's alert asks for its password now and then, sometimes one over another.
         [[ $device == "iPhone Duo"* ]] && while "$BUILD/press" "$name" "Not Now" 0 >/dev/null || "$BUILD/press" "$name" "Non ora" 0 >/dev/null; do sleep 1; done
         xcrun simctl io "$udid" screenshot $display "$own/$n.png" >/dev/null 2>&1
@@ -113,5 +110,5 @@ simulator() {    # <name> <device> <scene lines…>
 }
 
 (( $DEVICES[(I)pro] )) && simulator "$IPHONE" "iPhone Pro" "$phone[@]" &
-(( $DEVICES[(I)open] )) && simulator "$DUO" "iPhone Duo/Open" "$duo[@]" &
+(( $DEVICES[(I)open] )) && simulator "$DUO" "iPhone Duo/Open" "$phone[@]" &
 wait

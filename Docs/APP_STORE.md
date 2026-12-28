@@ -35,7 +35,7 @@ Vagoo only uses the encryption provided by iOS (HTTPS, CloudKit): no non-exempt 
 - [ ] CloudKit Console › container `iCloud.Rail` › Schema › **Deploy Schema Changes** to Production, whenever the Core Data model changes.
 - [ ] TestFlight over the version on the store: the saved trains, passes and emails must still be there.
 - [ ] Join an invited train on a real iPhone.
-- [ ] Privacy policy page online.
+- [x] Privacy policy page online.
 
 ## Xcode Cloud
 Its only workflow is turned off and still looks for `Rail.xcodeproj` and the scheme `Rail`: give it the new names before turning it on.

@@ -20,7 +20,7 @@ struct DetailsView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.requestReview) var requestReview
     @Environment(\.hasBezelStrip) private var hasBezelStrip
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.journeyMap) private var journeyMap
     @Environment(\.managedObjectContext) var viewContext
     @Stored var profiles: [UserProfile]
 
@@ -132,38 +132,7 @@ struct DetailsView: View {
     // MARK: - Body
 
     var body: some View {
-        TrainMapView(
-            stops: mapStops,
-            coveredHeight: usesSheet ? sheetHeight + safeBottom : panelHeight + safeBottom,
-            isCovered: usesSheet && isSheetExpanded,
-            usesLocation: !isPreview,
-            framing: $framing,
-            isShown: hasAppeared,
-            onSelect: { stop in
-                if let stop = stops.first(where: { $0.name == stop.name }) { openBoard(of: stop) }
-            },
-            onBuy: canBuy ? { isBuying = true } : nil
-        )
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
-        // the details sit in a sheet that stays over the map, or in a panel where a sheet
-        // would cover what is beside the map or the button under it
-        .sheet(isPresented: .constant(usesSheet && !isLeaving)) {
-            detailsPanel
-                .presentationDetents([.height(sheetHeight), .large], selection: sheetDetent)
-                .presentationBackgroundInteraction(.enabled(upThrough: .height(sheetHeight)))
-                .presentationDragIndicator(.visible)
-                .interactiveDismissDisabled()
-        }
-        .overlay(alignment: .bottomLeading) {
-            if !usesSheet {
-                detailsPanel
-                    .frame(maxWidth: 480, maxHeight: 360)
-                    .clipShape(.rect(cornerRadius: 32))
-                    .background { Color.clear.glassEffect(.regular, in: .rect(cornerRadius: 32)) }
-                    .padding(.horizontal, 8)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
-            }
-        }
+        screen
         .toolbar {
             if hasBezelStrip {
                 stripActions
@@ -243,7 +212,61 @@ struct DetailsView: View {
             guard Date() >= firstStop.dep_time_id else { return }
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
-            framing = .current
+            if let journeyMap { journeyMap.framing = .current } else { framing = .current }
+        }
+    }
+
+    /// The details in a sheet over the map; on a wide window alone, with the map beside them.
+    @ViewBuilder
+    private var screen: some View {
+        if let journeyMap {
+            detailsPanel
+                .navigationBarTitleDisplayMode(.inline)
+                .onChange(of: mapContent, initial: true) { _, content in
+                    if let content { journeyMap.content = content }
+                }
+                .onChange(of: journeyMap.request) { _, request in
+                    guard !isPreview, let request else { return }
+                    journeyMap.request = nil
+                    answer(request)
+                }
+        } else {
+            mapWithDetails
+        }
+    }
+
+    private var mapWithDetails: some View {
+        TrainMapView(
+            stops: mapStops,
+            coveredHeight: usesSheet ? sheetHeight + safeBottom : panelHeight + safeBottom,
+            isCovered: usesSheet && isSheetExpanded,
+            usesLocation: !isPreview,
+            framing: $framing,
+            isShown: hasAppeared,
+            onSelect: { stop in
+                if let stop = stops.first(where: { $0.name == stop.name }) { openBoard(of: stop) }
+            },
+            onBuy: canBuy ? { isBuying = true } : nil
+        )
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
+        // the details sit in a sheet that stays over the map, or in a panel where a sheet
+        // would cover the button under it
+        .sheet(isPresented: .constant(usesSheet && !isLeaving)) {
+            detailsPanel
+                .presentationDetents([.height(sheetHeight), .large], selection: sheetDetent)
+                .presentationBackgroundInteraction(.enabled(upThrough: .height(sheetHeight)))
+                .presentationDragIndicator(.visible)
+                .interactiveDismissDisabled()
+        }
+        .overlay(alignment: .bottomLeading) {
+            if !usesSheet {
+                detailsPanel
+                    .frame(maxWidth: 480, maxHeight: 360)
+                    .clipShape(.rect(cornerRadius: 32))
+                    .background { Color.clear.glassEffect(.regular, in: .rect(cornerRadius: 32)) }
+                    .padding(.horizontal, 8)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
+            }
         }
     }
 
@@ -329,11 +352,25 @@ struct DetailsView: View {
         boardStation = StopBoardRequest(name: stop.name, referenceDate: stopTime(stop))
     }
 
+    // MARK: - Map beside the details
+
+    /// What the map of a wide window shows of this journey: nothing of one on a board.
+    private var mapContent: JourneyMap.Content? {
+        isPreview ? nil : .init(trainID: train.id, stops: mapStops, canBuy: canBuy)
+    }
+
+    private func answer(_ request: JourneyMap.Request) {
+        switch request {
+        case .buy: isBuying = true
+        case .board(let name):
+            if let stop = stops.first(where: { $0.name == name }) { openBoard(of: stop) }
+        }
+    }
+
     // MARK: - Sheet
 
-    /// Beside the list of trains, on a wide screen, a sheet would cover the list; and a
-    /// journey browsed off a board has a button of its own at the bottom.
-    private var usesSheet: Bool { !isPreview && horizontalSizeClass != .regular }
+    /// A journey browsed off a board has a button of its own at the bottom.
+    private var usesSheet: Bool { !isPreview && journeyMap == nil }
 
     /// Just the details, alerts included, down to where the stops begin. The sheet adds the
     /// home indicator's room by itself.

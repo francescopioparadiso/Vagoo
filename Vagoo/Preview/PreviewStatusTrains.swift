@@ -42,8 +42,8 @@ extension PreviewMockData {
             ("Genova Piazza Principe", 50, "11"), ("Sestri Levante", 95, "3"), ("La Spezia Centrale", 130, "4"),
             ("Pisa Centrale", 180, "3"), ("Livorno Centrale", 198, "2")
         ])
-        // not departed yet, with no ticket yet either, unless the mailboxes are bringing it
-        insertStatusTrain(into: context, "ITALO", "9923", id: bookedTrainID, provider: "italo", hasSeats: ScreenshotMode.isReadingMailboxes, calls: [
+        // not departed yet, with no ticket yet either
+        insertStatusTrain(into: context, "ITALO", "9923", provider: "italo", hasSeats: false, calls: [
             ("Milano Centrale", 120, "7"), ("Milano Rogoredo", 130, "4"), ("Bologna Centrale", 185, "18"),
             ("Firenze S.M.N.", 225, "10"), ("Roma Termini", 320, "2"), ("Napoli Centrale", 395, "16")
         ])

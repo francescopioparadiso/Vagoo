@@ -11,7 +11,6 @@ struct PastView: View {
     @Binding var ticketSeatID: UUID?
     @Binding var showTicketView: Bool
     @Binding var searchText: String
-    @Environment(\.sidebarBackground) private var sidebarBackground
     @Binding var navigationPath: [Train]
     var isActive: Bool = true
 
@@ -71,7 +70,7 @@ struct PastView: View {
                                 .equatable()
                                 .listRowInsets(EdgeInsets())
                                 .listRowSeparator(.hidden)
-                                .listRowBackground(trainRowBackground(isSelected: sidebarBackground != nil && navigationPath.last?.id == item.train.id))
+                                .listRowBackground(appCardColor)
                             }
                             .onDelete { offsets in
                                 deletePastTrains(at: offsets, in: section.items)
@@ -82,7 +81,6 @@ struct PastView: View {
                 .scrollEdgeEffectStyle(.soft, for: .all)
                 .scrollIndicators(.hidden)
                 .listStyle(.insetGrouped)
-                .scrollContentBackground(sidebarBackground == nil ? .automatic : .hidden)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

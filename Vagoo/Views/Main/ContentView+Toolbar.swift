@@ -54,7 +54,7 @@ extension ContentView {
         ToolbarItem(placement: .topBarTrailing) {
             // the toolbar pulls the button in; the strip does not
             ProfileToolbarButton(profileSheet: $profileSheet)
-                .padding(.trailing, hasBezelStrip ? 0 : -4)
+                .padding(.trailing, hasBezelStrip && horizontalSizeClass != .regular ? 0 : -4)
         }
     }
 
@@ -65,28 +65,15 @@ extension ContentView {
         }
         .blendedToolbarItemBackground()
 
-        if !hasBezelStrip {
+        if !hasBezelStrip || horizontalSizeClass == .regular {
             passToolbarItem
-            profileToolbarItem
-            bottomToolbar
-        } else if horizontalSizeClass == .regular {
-            // In the strip the buttons stack in the order they are declared. Opened out:
-            // passes on their own, one spacer, then the profile, and the bottom bar runs
-            // along the list's column as on any iPhone.
-            passToolbarItem
-
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
             profileToolbarItem
             bottomToolbar
         } else {
-            // Folded: the profile, one spacer, then passes. The system shrinks the search
-            // field to a magnifier above the timetable button, with the one spacer of the
-            // strip between.
+            // In the strip of the folded Duo the buttons stack in the order they are declared.
+            // The system shrinks the search field to a magnifier above the timetable button,
+            // with the one spacer of the strip between.
             profileToolbarItem
-
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
             passToolbarItem
             searchToolbarItem
 

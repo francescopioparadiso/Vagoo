@@ -50,6 +50,8 @@ struct ContentView: View {
     @State var hasBezelStrip = false
     /// How wide the list's column is, for the assistant's bar under it.
     @State var listWidth: CGFloat = 0
+    /// The map beside the list, on a wide window.
+    @State private var journeyMap = JourneyMap()
     private let cloudSync = CloudSyncMonitor.shared
     @AppStorage(Onboarding.doneKey) private var isOnboarded = false
 
@@ -112,18 +114,23 @@ struct ContentView: View {
                     navigationPath = [train]
                 }
             }
+            // the sheets too: a train opened from a board has no map of its own there
+            .environment(\.journeyMap, isWide ? journeyMap : nil)
             .onOpenURL(perform: handleOpenURL)
             .onChange(of: deepLinks.pending) { _, _ in consumePendingDeepLink() }
     }
 
     // MARK: - Subviews
 
-    /// A wide window, like the iPhone Duo opened out or an iPad, gets the list on the
-    /// left and the journey on the right; a narrow one pushes the journey over the list.
+    /// The iPhone Duo opened out.
+    private var isWide: Bool { horizontalSizeClass == .regular }
+
+    /// A wide window has the list on the left, where a journey opens over it, and the map
+    /// on the right; in a narrow one the journey brings its own map.
     @ViewBuilder
     private var navigationRoot: some View {
         Group {
-            if horizontalSizeClass == .regular {
+            if isWide {
                 splitRoot
             } else {
                 stackRoot
@@ -143,39 +150,22 @@ struct ContentView: View {
                 .background(appBackgroundColor)
                 .navigationDestination(for: Train.self) { train in
                     journeyDetails(train)
+                        .toolbar(removing: .sidebarToggle)
                 }
                 .toolbar { mainToolbar }
+                // on a wide window the list is always there: nothing to show or hide
+                .toolbar(removing: .sidebarToggle)
         }
     }
 
-    /// Deeper than the journey's background, so the list reads as its own column.
-    private static let sidebarBackground = Color(.systemGray5)
-
     private var splitRoot: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
-            sectionContent
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Self.sidebarBackground)
-                .environment(\.sidebarBackground, Self.sidebarBackground)
-                // A row opens its journey in the right-hand column, not on top of the list.
-                .environment(\.selectTrain) { train in navigationPath = [train] }
-                // The list is always there, so there is nothing to show or hide.
-                .toolbar(removing: .sidebarToggle)
-                .toolbar { mainToolbar }
-                .navigationSplitViewColumnWidth(min: 380, ideal: 420, max: 480)
+            stackRoot
+                .navigationSplitViewColumnWidth(420)
         } detail: {
-            NavigationStack {
-                if let train = navigationPath.last {
-                    journeyDetails(train)
-                        .id(train.id)
-                } else {
-                    Image(systemName: "tram.fill")
-                        .font(.system(size: 64))
-                        .foregroundStyle(.quaternary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(appBackgroundColor)
-                }
-            }
+            JourneyMapColumn(map: journeyMap, trainID: navigationPath.last?.id)
+                // an empty bar of its own would lie over the buttons of the list's
+                .toolbarVisibility(.hidden, for: .navigationBar)
         }
     }
 
@@ -186,7 +176,8 @@ struct ContentView: View {
             ticketSeatID: $ticketSeatID,
             scrollToNextStation: $scrollToNextStation
         )
-        .environment(\.hasBezelStrip, hasBezelStrip)
+        // opened out, the buttons are in the list's own bar
+        .environment(\.hasBezelStrip, hasBezelStrip && !isWide)
     }
 
     private var sectionContent: some View {

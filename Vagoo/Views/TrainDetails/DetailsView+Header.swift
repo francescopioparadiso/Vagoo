@@ -97,7 +97,7 @@ extension DetailsView {
     @ViewBuilder private var statusBar: some View {
         if train.isCancelled {
             bar(Text(train.issue), .red, background: .red)
-                .padding(8)
+                .padding(.vertical, 8).padding(.horizontal, 16)
         } else if Date() < firstStop.dep_time_id {
             bar(Text(TrainStatusText.departure(of: firstStop, now: Date())), .primary, background: .gray)
                 .padding(.vertical, 8).padding(.horizontal, 16)
