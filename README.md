@@ -10,13 +10,18 @@
 ## 📱 Screenshots
 
 <p float="center">
-  <img src="Images/Thumbnails/1.png" width="268" />
-  <img src="Images/Thumbnails/2.png" width="268" />
-  <img src="Images/Thumbnails/3.png" width="268" />
-  <img src="Images/Thumbnails/4.png" width="268" />
-  <img src="Images/Thumbnails/5.png" width="268" />
-  <img src="Images/Thumbnails/6.png" width="268" />
-  <img src="Images/Thumbnails/7.png" width="268" />
+  <img src="Images/Screenshots/iPhone%20Pro/1.png" width="268" />
+  <img src="Images/Screenshots/iPhone%20Pro/2.png" width="268" />
+  <img src="Images/Screenshots/iPhone%20Pro/3.png" width="268" />
+  <img src="Images/Screenshots/iPhone%20Pro/4.png" width="268" />
+  <img src="Images/Screenshots/iPhone%20Pro/5.png" width="268" />
+  <img src="Images/Screenshots/iPhone%20Pro/6.png" width="268" />
+  <img src="Images/Screenshots/iPhone%20Pro/7.png" width="268" />
+</p>
+
+<p float="center">
+  <img src="Images/Screenshots/iPhone%20Duo/Open/1.png" width="410" />
+  <img src="Images/Screenshots/iPhone%20Duo/Open/2.png" width="410" />
 </p>
 
 ## ✨ Ultimo aggiornamento
@@ -67,16 +72,37 @@ Il progetto adotta un approccio pragmatico che combina le più recenti API Apple
 * **Widget Integration:** Implementazione di widget trasparenti tramite `WidgetKit` per visualizzare informazioni critiche in tempo reale.
 * **Algoritmi Custom:** Sviluppo di logiche per la normalizzazione dei binari e il calcolo delle distanze geospaziali tra le stazioni.
 
-## 📸 Screenshot per l'App Store
+## 🗂 Struttura
 
-`scripts/screenshots.sh` genera in automatico gli screenshot e le miniature dell'App Store, in italiano e su dati inventati (nessun account necessario):
+| Cartella | Contenuto |
+| --- | --- |
+| `Vagoo/App` | Avvio dell'app, collegamenti, icona, recensioni |
+| `Vagoo/Data` | Core Data con iCloud, ricerche recenti |
+| `Vagoo/Railways` | Trenitalia, Italo, tabelloni, stazioni, acquisto dei biglietti |
+| `Vagoo/Trains` | Percorso, posizione e avanzamento dei treni, viaggi salvati |
+| `Vagoo/Email` | Lettura delle caselle e dei biglietti che contengono |
+| `Vagoo/Tickets` | Codici, PDF e immagini di biglietti e abbonamenti |
+| `Vagoo/Assistant` | Assistente con Apple Intelligence |
+| `Vagoo/Sharing` | Inviti a seguire un treno |
+| `Vagoo/LiveActivity` | Avvio e aggiornamento delle Live Activity |
+| `Vagoo/Device` | Calendario, contatti, notifiche, permessi |
+| `Vagoo/Views` | Una cartella per ogni parte dell'app, più i `Components` comuni |
+| `Vagoo/Preview` | Dati inventati per anteprime e screenshot |
+| `Shared/` | Modelli e testi in comune tra app e widget |
+| `Widget/` | Widget e Live Activity |
+| `Tests/` | Test |
+| `Config/` | Info.plist ed entitlement |
+| `Docs/` | Note per l'App Store e informativa sulla privacy |
+| `Images/` | `Banners` e `Screenshots` per l'App Store, `Socials` con una cartella per post, chiamata con il giorno |
+| `scripts/` | Creano le immagini in `Images` |
 
-* avvia Vagoo su un simulatore dedicato per **iPhone 18 Pro** (1206 × 2622), creato la prima volta (oppure su uno che hai già: `NAME="Nome" scripts/screenshots.sh`);
-* salva le schermate in `Images/Resources/Screenshots/` e le miniature, con cornice e titolo, in `Images/Thumbnails/`.
+L'app si chiamava Rail: i suoi identificativi (`com.francescoparadis.Rail`, `iCloud.Rail`, `group.com.francescoparadis.Rail`) restano quelli, altrimenti i dati già salvati andrebbero persi.
 
-I titoli sono in cima allo script (le parole tra `*asterischi*` vanno in New York corsivo); le cornici ufficiali Apple (Apple Design Resources) vengono scaricate la prima volta in `Images/Resources/Bezels/`, esclusa dal repository, e composte da `scripts/thumbnail.swift`.
+## 📸 Immagini per l'App Store
 
-`swift scripts/banners.swift` crea le immagini di intestazione (3840 × 1646) e dei risultati di ricerca (3840 × 2560) in `Images/Banners/`: una griglia di simboli SF con le funzioni in rosso e l'icona dell'app, ricavata da `Rail/Rail.icon`.
+`scripts/screenshots.sh` crea gli screenshot, in italiano e su dati inventati (nessun account necessario), con cornice e titolo, in `Images/Screenshots/`: `pro` per iPhone 18 Pro (1206 × 2622), `open` per iPhone Duo aperto (2853 × 2007), entrambi se non indichi nulla. I titoli e i nomi dei simulatori sono in cima allo script (le parole tra `*asterischi*` vanno in New York corsivo). Le cornici ufficiali Apple (Apple Design Resources) vengono scaricate la prima volta in `~/Library/Caches/vagoo-bezels`, fuori dal repository.
+
+`swift scripts/banners.swift` crea le immagini di intestazione (3840 × 1646) e dei risultati di ricerca (3840 × 2560) in `Images/Banners/`: una griglia di simboli SF con le funzioni in rosso e l'icona dell'app, ricavata da `Vagoo/AppIcon.icon`.
 
 ## 📄 Licenza
 
@@ -92,4 +118,4 @@ Questo progetto è distribuito sotto licenza **GNU GPLv3**. Sei libero di studia
 
 Scarica Vagoo direttamente dall'App Store e inizia a viaggiare meglio.
 
-[<img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" width="200">](https://apps.apple.com/us/app/rail/id6755895103)
+[<img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" width="200">](https://apps.apple.com/app/id6755895103)

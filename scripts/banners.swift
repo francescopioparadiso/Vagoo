@@ -53,20 +53,20 @@ let images: [(name: String, size: CGSize, rows: Int, labels: [Label])] = [
     ])
 ]
 
-// MARK: - App icon, rendered from Rail.icon
+// MARK: - App icon, rendered from AppIcon.icon
 
-let iconURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("rail-app-icon.png")
+let iconURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("vagoo-app-icon.png")
 let ictool = Process()
 ictool.executableURL = URL(fileURLWithPath:
     "/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool")
-ictool.arguments = ["Rail/Rail.icon", "--export-image", "--output-file", iconURL.path,
+ictool.arguments = ["Vagoo/AppIcon.icon", "--export-image", "--output-file", iconURL.path,
                     "--platform", "iOS", "--rendition", "Default",
                     "--width", "1024", "--height", "1024", "--scale", "1"]
 ictool.standardOutput = FileHandle.nullDevice
 ictool.standardError = FileHandle.nullDevice
 try ictool.run()
 ictool.waitUntilExit()
-guard let appIcon = NSImage(contentsOf: iconURL) else { print("could not render Rail/Rail.icon"); exit(1) }
+guard let appIcon = NSImage(contentsOf: iconURL) else { print("could not render Vagoo/AppIcon.icon"); exit(1) }
 
 // MARK: - Drawing
 

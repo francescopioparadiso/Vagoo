@@ -12,7 +12,6 @@
 
 # Python
 .venv/
-.venv_rail/
 venv/
 __pycache__/
 *.py[cod]
@@ -49,6 +48,3 @@ build/
 !*.xcodeproj/project.xcworkspace/contents.xcworkspacedata
 !*.xcodeproj/xcshareddata/
 !*.xcodeproj/xcshareddata/**
-
-# Apple Design Resources bezels: licensed, not redistributed (scripts/screenshots.sh downloads them)
-Images/Resources/Bezels/
