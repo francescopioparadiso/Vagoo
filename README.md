@@ -110,7 +110,7 @@ I percorsi sulla mappa si calcolano sul telefono, subito e senza rete, da `Vagoo
 
 `scripts/screenshots.sh` crea gli screenshot, in italiano e su dati inventati (nessun account necessario), con cornice e titolo, in `Images/Screenshots/`: `pro` per iPhone 18 Pro (1206 × 2622), `open` per iPhone Duo aperto (2853 × 2007), entrambi se non indichi nulla. I titoli e i nomi dei simulatori sono in cima allo script (le parole tra `*asterischi*` vanno in New York corsivo). Le cornici ufficiali Apple (Apple Design Resources) vengono scaricate la prima volta in `~/Library/Caches/vagoo-bezels`, fuori dal repository.
 
-`swift scripts/banners.swift` crea le immagini di intestazione (3840 × 1646) e dei risultati di ricerca (3840 × 2560) in `Images/Banners/`: un viaggio che attraversa una mappa ferroviaria, con fermate, binari e il treno in corsa; `safe` disegna anche l’area sicura di Apple.
+`swift scripts/banners.swift` crea le immagini di intestazione (3840 × 1646) e dei risultati di ricerca (3840 × 2560) in `Images/Banners/`: un viaggio che attraversa una mappa ferroviaria, con fermate, binari e il treno in corsa; `safe` disegna anche l’area sicura di Apple. Con `social 2026-12-29` crea la stessa immagine con icona e nome per LinkedIn e Instagram, in `Images/Socials/<giorno>`.
 
 ## 📄 Licenza
 

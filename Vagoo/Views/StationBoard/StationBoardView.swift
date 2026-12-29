@@ -262,8 +262,38 @@ struct StationBoardView: View {
         .padding(.vertical, 8)
     }
 
-    @ViewBuilder
+    /// Always the same list, with what stands in for the trains over it: were it to come and go,
+    /// the bars would be put back over the new content, and the picker's glass would jump.
     private var boardContent: some View {
+        List {
+            ForEach(board) { boardTrain in
+                NavigationLink(value: boardTrain) {
+                    StationBoardRow(train: boardTrain)
+                }
+            }
+
+            if !board.isEmpty, canLoadMore {
+                // Reaching the end of the list asks for the next stretch; so
+                // does a stretch coming in that still leaves this row on screen.
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .task(id: loadedPages) { loadMore() }
+            }
+        }
+        .scrollEdgeEffectStyle(.soft, for: .all)
+        .listStyle(.insetGrouped)
+        .scrollIndicators(.hidden)
+        .scrollDisabled(board.isEmpty)
+        // an empty list would be white
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, 8, for: .scrollContent)
+        .contentMargins(.bottom, 24, for: .scrollContent)
+        .overlay { boardOverlay }
+    }
+
+    @ViewBuilder
+    private var boardOverlay: some View {
         if station == nil {
             boardPlaceholder(
                 "Choose a station",
@@ -273,35 +303,12 @@ struct StationBoardView: View {
         } else if isLoadingBoard {
             ProgressView()
                 .controlSize(.large)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if board.isEmpty {
             boardPlaceholder(
                 "No trains",
                 systemImage: "clock.badge.xmark",
                 description: "Nothing is due here over the next couple of hours."
             )
-        } else {
-            List {
-                ForEach(board) { boardTrain in
-                    NavigationLink(value: boardTrain) {
-                        StationBoardRow(train: boardTrain)
-                    }
-                }
-
-                if canLoadMore {
-                    // Reaching the end of the list asks for the next stretch; so
-                    // does a stretch coming in that still leaves this row on screen.
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                        .task(id: loadedPages) { loadMore() }
-                }
-            }
-            .scrollEdgeEffectStyle(.soft, for: .all)
-            .listStyle(.insetGrouped)
-            .scrollIndicators(.hidden)
-            .contentMargins(.top, 8, for: .scrollContent)
-            .contentMargins(.bottom, 24, for: .scrollContent)
         }
     }
 

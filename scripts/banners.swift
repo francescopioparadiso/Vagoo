@@ -2,6 +2,8 @@
 // platform and the train under way, as on the app's own map. The title and the train are inside Apple's safe area,
 // the rest may be cropped.
 // Usage: swift scripts/banners.swift [safe]   ("safe" draws the safe area too, to check it)
+//        swift scripts/banners.swift social 2026-12-29   (the search results picture with the icon and the name in place
+//        of the title, for LinkedIn, and upright for Instagram, in Images/Socials/<day>)
 import AppKit
 import SwiftUI
 
@@ -111,10 +113,26 @@ struct Picture: View {
     }
 }
 
+// The light icon, as Icon Composer draws it, over the name.
+@MainActor func brand(_ side: CGFloat) throws -> AnyView {
+    let file = NSTemporaryDirectory() + "vagoo-icon.png"
+    let composer = "/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool"
+    let tool = try Process.run(URL(filePath: composer), arguments: [
+        "Vagoo/AppIcon.icon", "--export-image", "--output-file", file, "--platform", "iOS", "--rendition", "Default",
+        "--width", "1024", "--height", "1024", "--scale", "1"])
+    tool.waitUntilExit()
+    return AnyView(VStack(spacing: side * 0.06) {
+        Image(nsImage: NSImage(contentsOfFile: file)!).resizable().frame(width: side, height: side)
+            .shadow(color: .black.opacity(0.14), radius: side * 0.1, y: side * 0.05)
+        Text("Vagoo").font(plain(side * 0.6))
+    }.fixedSize())
+}
+
 // Saved without transparency: App Store Connect refuses it.
-@MainActor func save(_ view: some View, _ size: CGSize, _ path: String) throws {
+@MainActor func save(_ view: some View, _ size: CGSize, _ path: String, scale: CGFloat = 1) throws {
     let renderer = ImageRenderer(content: view)
-    renderer.scale = 1
+    renderer.scale = scale
+    let size = CGSize(width: size.width * scale, height: size.height * scale)
     let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
     context.draw(renderer.cgImage!, in: CGRect(origin: .zero, size: size))
@@ -126,6 +144,46 @@ let header = CGSize(width: 3840, height: 1646), search = CGSize(width: 3840, hei
 let suffix = CommandLine.arguments.contains("safe") ? " safe" : ""
 let folder = CommandLine.arguments.contains("safe") ? NSTemporaryDirectory() : "Images/Banners/"
 try MainActor.assumeIsolated {
+    func searchPicture(_ title: AnyView, titleY: CGFloat = 1120) -> Picture { Picture(
+        size: search, safe: CGRect(x: 836, y: 765, width: 2168, height: 1030),
+        lines: [
+            (track((-80, 1240), [((420, 1240), (520, 900), (620, 600)), ((740, 240), (1000, 100), (1300, -80))]), pink),
+            (track((-80, 1560), [((400, 1500), (700, 2160), (1300, 2180)), ((1900, 2200), (2100, 2300), (2300, 2640))]), green),
+            (track((1500, -80), [((1900, 1240), (3000, -160), (3920, 1160))]), violet),
+            (track((2300, 2640), [((2700, 2000), (3300, 2300), (3920, 1840))]), sand),
+        ],
+        route: track((-80, 2320), [((520, 2300), (520, 1650), (1140, 1650)), ((1600, 1650), (2240, 1650), (2700, 1650)), ((3400, 1650), (3100, 420), (3920, 380))]),
+        stops: [
+            Stop(at: 0.075, name: "Torino", time: "08:00", platform: "12", label: CGSize(width: 230, height: 190)),
+            Stop(at: 0.2, name: "Milano", time: "08:50", platform: "9", label: CGSize(width: -260, height: -190)),
+            Stop(at: 0.73, name: "Bologna", time: "10:02", platform: "17", label: CGSize(width: 340, height: 170)),
+            Stop(at: 0.9, name: "Roma", time: "12:10", platform: "4", delayed: true, label: CGSize(width: -330, height: -110)),
+        ],
+        title: title, titleY: titleY, zoom: 1.25) }
+
+    if let day = CommandLine.arguments.drop(while: { $0 != "social" }).dropFirst().first {
+        let folder = "Images/Socials/\(day)/", upright = CGSize(width: 2160, height: 2700)
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        try save(searchPicture(brand(440), titleY: 1040), search, folder + "linkedin.png")
+        try save(Picture(
+            size: upright, safe: CGRect(x: 240, y: 700, width: 1680, height: 1300),
+            lines: [
+                (track((-80, 1180), [((380, 1160), (420, 820), (560, 560)), ((700, 260), (900, 120), (1040, -80))]), pink),
+                (track((-80, 1560), [((420, 1560), (560, 2240), (1060, 2260)), ((1500, 2280), (1560, 2480), (1660, 2780))]), green),
+                (track((1160, -80), [((1300, 760), (1800, 100), (2240, 900))]), violet),
+                (track((1300, 2780), [((1500, 2200), (1900, 2380), (2240, 2060))]), sand),
+            ],
+            route: track((-80, 2480), [((380, 2460), (260, 1760), (740, 1760)), ((900, 1760), (1260, 1760), (1460, 1760)), ((2000, 1760), (1660, 560), (2240, 480))]),
+            stops: [
+                Stop(at: 0.1, name: "Torino", time: "08:00", platform: "12", label: CGSize(width: 330, height: 90)),
+                Stop(at: 0.265, name: "Milano", time: "08:50", platform: "9", label: CGSize(width: -170, height: -200)),
+                Stop(at: 0.625, name: "Bologna", time: "10:02", platform: "17", label: CGSize(width: 110, height: 230)),
+                Stop(at: 0.92, name: "Roma", time: "12:10", platform: "4", delayed: true, label: CGSize(width: -300, height: -60)),
+            ],
+            title: brand(480), titleY: 1040, zoom: 1.15), upright, folder + "instagram.png", scale: 0.5)
+        exit(0)
+    }
+
     try save(Picture(
         size: header, safe: CGRect(x: 1097, y: 493, width: 1646, height: 661),
         lines: [
@@ -143,21 +201,6 @@ try MainActor.assumeIsolated {
         ],
         title: AnyView(HStack(alignment: .firstTextBaseline, spacing: 44) { Text("Treni").font(plain(176)); Text("in tempo reale").font(accent(176)) }.fixedSize()),
         titleY: 660, zoom: 1), header, folder + "header\(suffix).png")
-    try save(Picture(
-        size: search, safe: CGRect(x: 836, y: 765, width: 2168, height: 1030),
-        lines: [
-            (track((-80, 1240), [((420, 1240), (520, 900), (620, 600)), ((740, 240), (1000, 100), (1300, -80))]), pink),
-            (track((-80, 1560), [((400, 1500), (700, 2160), (1300, 2180)), ((1900, 2200), (2100, 2300), (2300, 2640))]), green),
-            (track((1500, -80), [((1900, 1240), (3000, -160), (3920, 1160))]), violet),
-            (track((2300, 2640), [((2700, 2000), (3300, 2300), (3920, 1840))]), sand),
-        ],
-        route: track((-80, 2320), [((520, 2300), (520, 1650), (1140, 1650)), ((1600, 1650), (2240, 1650), (2700, 1650)), ((3400, 1650), (3100, 420), (3920, 380))]),
-        stops: [
-            Stop(at: 0.075, name: "Torino", time: "08:00", platform: "12", label: CGSize(width: 230, height: 190)),
-            Stop(at: 0.2, name: "Milano", time: "08:50", platform: "9", label: CGSize(width: -260, height: -190)),
-            Stop(at: 0.73, name: "Bologna", time: "10:02", platform: "17", label: CGSize(width: 340, height: 170)),
-            Stop(at: 0.9, name: "Roma", time: "12:10", platform: "4", delayed: true, label: CGSize(width: -330, height: -110)),
-        ],
-        title: AnyView(VStack(spacing: 0) { Text("Treni").font(plain(290)); Text("in tempo reale").font(accent(290)) }.fixedSize()),
-        titleY: 1120, zoom: 1.25), search, folder + "search_results\(suffix).png")
+    try save(searchPicture(AnyView(VStack(spacing: 0) { Text("Treni").font(plain(290)); Text("in tempo reale").font(accent(290)) }.fixedSize())),
+             search, folder + "search_results\(suffix).png")
 }
