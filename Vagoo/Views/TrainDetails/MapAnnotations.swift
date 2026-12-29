@@ -68,7 +68,8 @@ final class StopAnnotationView: MKAnnotationView {
     private func drawMarker() {
         guard let stop else { return }
         marker.image = picture(of: StopMarker(symbol: stop.symbol, color: stop.color, isSmall: isSmall), for: traitCollection)
-        zPriority = isSmall ? .min : .defaultUnselected
+        // over the line, under the others
+        zPriority = isSmall ? MKAnnotationViewZPriority(rawValue: 100) : .defaultUnselected
     }
 
     /// From the middle of the circle; `nil` when there is no room for it.

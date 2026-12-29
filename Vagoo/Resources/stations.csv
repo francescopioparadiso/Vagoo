@@ -12,7 +12,6 @@ latitude,longitude,name
 40.035527,15.671846,acquafredda
 45.172102,9.888456,acquanegra cremonese|acquanegra crem.
 39.48648,15.955992,acquappesa
-37.570258,13.674927,acquaviva
 37.570572, 13.674595,acquaviva casteltermini
 40.892806,16.839826,acquaviva delle fonti|acquaviva
 38.058459,14.587597,acquedolci-s.fratello|acquedolci s.f.
@@ -152,7 +151,7 @@ latitude,longitude,name
 46.064362,12.590686,aviano
 45.085276,7.401096,avigliana
 40.714667,15.785619,avigliano lucania|avigliano luc.
-45.733892,10.955842,avio|lido di classe-lido di savio
+45.733892,10.955842,avio
 45.706296,7.131285,avise
 36.907434,15.125733,avola
 43.596909,11.871204,baciano
@@ -1964,7 +1963,7 @@ latitude,longitude,name
 43.936134, 10.904046,pistoia ovest
 44.009786,10.9013,piteccio
 45.181772,9.777133,pizzighettone
-38.726323,16.150615,pizzo|vibo valentia-pizzo
+38.726323,16.150615,pizzo
 46.65844,11.041057,plaus
 40.66132,8.728075,ploaghe
 43.065535,12.056347,pm panicale sanfatucchio|p.m.panicale s.
@@ -2487,7 +2486,7 @@ latitude,longitude,name
 38.173967,14.94414,san giorgio
 45.82917,13.21031,san giorgio di nogaro|s.giorgio nogaro
 44.643151,11.189444,san giovanni in persiceto|s.g.persiceto
-40.762523,8.499282,san giovanni|brescia borgo san giovanni
+40.762523,8.499282,san giovanni
 44.370096,8.28864,san giuseppe di cairo|s.giuseppe di cairo
 38.954221,16.964409,san leonardo di cutro|s.leonardo cutro
 38.094202,14.675909,san marco d`alunzio t.|s.marco d'alunzio

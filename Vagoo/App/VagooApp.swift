@@ -27,6 +27,7 @@ struct VagooApp: App {
     init() {
         Onboarding.prepare()
         StationLookup.warmUp()
+        RailNetwork.warmUp()
         StationFile.refresh()
         NotificationManager.shared.registerDelegate()
         TrainActivityManager.shared.observeEnablement()

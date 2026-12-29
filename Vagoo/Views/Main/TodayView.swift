@@ -1,6 +1,5 @@
 import SwiftUI
 import CoreData
-import CoreLocation
 import WidgetKit
 import StoreKit
 
@@ -214,11 +213,6 @@ struct TodayView: View {
                 syncJourneyState()
             }
         }
-        // the lines of the maps, ready before a journey is opened
-        .task(id: Set(rowItems.map(\.id))) {
-            guard !ScreenshotMode.isActive, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
-            await TrainRouteService.shared.prepare(rowItems.map(route))
-        }
         .task(id: isActive) {
             guard isActive else { return }
             while !Task.isCancelled {
@@ -304,15 +298,6 @@ struct TodayView: View {
                 seats: currentSeats
             )
         }
-    }
-
-    /// Where a journey's map draws its line: the stops it calls at, from its own first to its last.
-    private func route(of item: TrainRowItem) -> [CLLocationCoordinate2D] {
-        item.trainStops
-            .filter { $0.is_selected && $0.status != 3 }
-            .sorted { $0.ref_time < $1.ref_time }
-            .compactMap { StationLookup.coordinates(for: $0.name) }
-            .map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
     }
 
     private func refreshRowItems() {

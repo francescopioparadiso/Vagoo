@@ -243,7 +243,7 @@ struct ProfileView: View {
                 }
             }
 
-            Section(header: Text("About")) {
+            Section {
                 Button {
                     HapticFeedback.tap()
                     openURL(appStoreReviewURL)
@@ -288,6 +288,11 @@ struct ProfileView: View {
                     .labelReservedIconWidth(24)
                 }
                 #endif
+            } header: {
+                Text("About")
+            } footer: {
+                // asked by the licence of `rails.bin`
+                Text("Rail tracks: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors")
             }
 
         }

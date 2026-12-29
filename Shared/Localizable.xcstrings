@@ -2751,6 +2751,16 @@
         }
       }
     },
+    "Rail tracks: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Binari: © i collaboratori di [OpenStreetMap](https://www.openstreetmap.org/copyright)"
+          }
+        }
+      }
+    },
     "Rate Vagoo" : {
       "localizations" : {
         "it" : {

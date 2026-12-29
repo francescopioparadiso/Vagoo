@@ -154,23 +154,9 @@ struct TrainMapView: View {
             .ignoresSafeArea(edges: showsCountry ? [.bottom, .trailing] : [])
         }
         .task(id: route.map(\.id)) {
-            let points = route.map(\.coordinate)
-            let known = await TrainRouteService.shared.knownTracks(through: points)
+            let found = await RailNetwork.legs(through: route.map(\.coordinate))
             guard !Task.isCancelled else { return }
-            legs = zip(points, points.dropFirst()).enumerated().map { i, ends in
-                if let track = known[i] { return TrackLeg(track, isReal: true) }
-                var leg = TrackLeg([ends.0, ends.1], isReal: false)
-                leg.isPending = true
-                return leg
-            }
-            guard known.count < legs.count else { return }
-            await TrainRouteService.shared.findTracks(through: points) { i, track in
-                guard !Task.isCancelled else { return }
-                legs[i] = TrackLeg(track, isReal: true)
-            }
-            guard !Task.isCancelled else { return }
-            // offline, or no track between them: straight from stop to stop
-            for i in legs.indices { legs[i].isPending = false }
+            legs = found
         }
         .task(id: isCovered ? nil : isCancelled ? [] : route.map(\.call)) {
             // a cancelled train is nowhere

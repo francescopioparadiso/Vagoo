@@ -5,8 +5,6 @@ nonisolated struct TrackLeg {
     let coordinates: [CLLocationCoordinate2D]
     /// False while the real track is not known: then it is a straight line.
     let isReal: Bool
-    /// The real track is still being looked for: the straight line is not drawn meanwhile.
-    var isPending = false
     /// Metres from the start to each point.
     private let distances: [Double]
 

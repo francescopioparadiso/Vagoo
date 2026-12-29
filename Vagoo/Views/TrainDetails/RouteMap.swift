@@ -2,7 +2,8 @@ import SwiftUI
 import MapKit
 
 /// Apple's map without its colours, so the line, the stops and the train are all that has
-/// any. It is a `MKMapView` because SwiftUI's `Map` cannot blend an overlay into the map.
+/// any. The line is a view over the map and not one of its overlays: those are drawn a tile at
+/// a time, after the map, and the gray that takes the colours out would come late.
 struct RouteMap: UIViewRepresentable {
     let stops: [MapStop]
     /// The stops the line goes through, one more than its legs.
@@ -39,11 +40,7 @@ struct RouteMap: UIViewRepresentable {
         map.isPitchEnabled = false
         map.isRotateEnabled = false
         map.showsCompass = false
-        // over the whole world: blended by saturation, a gray takes the colour out of the map
-        let world = MKMapRect.world
-        let corners = [MKMapPoint(x: world.minX, y: world.minY), MKMapPoint(x: world.maxX, y: world.minY),
-                       MKMapPoint(x: world.maxX, y: world.maxY), MKMapPoint(x: world.minX, y: world.maxY)]
-        map.addOverlay(MKPolygon(points: corners, count: corners.count), level: .aboveLabels)
+        map.addAnnotation(context.coordinator.gray)
         let doubleTap = UITapGestureRecognizer()
         doubleTap.numberOfTapsRequired = 2
         for recognizer in [UIPanGestureRecognizer(), UIPinchGestureRecognizer(), doubleTap] {
@@ -52,7 +49,9 @@ struct RouteMap: UIViewRepresentable {
             map.addGestureRecognizer(recognizer)
         }
         map.onResize = { [weak coordinator = context.coordinator, weak map] in
-            if let map { coordinator?.frame(map, animated: false) }
+            guard let map else { return }
+            coordinator?.gray.cover(map)
+            coordinator?.frame(map, animated: false)
         }
         return map
     }
@@ -66,10 +65,8 @@ struct RouteMap: UIViewRepresentable {
     final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
         private var parent: RouteMap
         private var stops: [StopAnnotation] = []
-        private var lines: [LegLine] = []
-        /// Whether the lines were drawn for a cancelled train.
-        private var areLinesCancelled = false
-        private var renderers: [ObjectIdentifier: MKPolylineRenderer] = [:]
+        let gray = GrayView()
+        private var line: RouteLineView?
         /// The radius on screen of each stop's circle.
         private var radii: [String: CGFloat] = [:]
         private let train = MKPointAnnotation()
@@ -84,7 +81,7 @@ struct RouteMap: UIViewRepresentable {
         func update(_ map: SizedMapView, with new: RouteMap) {
             parent = new
             updateStops(on: map)
-            updateLines(on: map)
+            updateLine(on: map)
             updateTrain(on: map)
             frame(map, animated: !UIAccessibility.isReduceMotionEnabled)
         }
@@ -104,51 +101,27 @@ struct RouteMap: UIViewRepresentable {
             }
         }
 
-        private func updateLines(on map: MKMapView) {
-            let old = lines
-            // cancelled while on screen: all of them again, in the other colour
-            let kept = areLinesCancelled == parent.isCancelled ? old : []
-            areLinesCancelled = parent.isCancelled
-            // each leg is a faded line with the part behind the train over it, drawn once
-            // its real track is there
-            lines = parent.legs.enumerated().map { i, leg in
-                kept.indices.contains(i) && kept[i].matches(leg) ? kept[i] : LegLine(leg)
+        private func updateLine(on map: MKMapView) {
+            if line?.shows(parent.legs, isCancelled: parent.isCancelled) != true {
+                if let line { map.removeAnnotation(line) }
+                line = parent.legs.isEmpty ? nil : RouteLineView(parent.legs, isCancelled: parent.isCancelled)
+                if let line { map.addAnnotation(line) }
             }
-            for line in old where !lines.contains(where: { $0 === line }) {
-                map.removeOverlays(line.overlays)
-                line.overlays.forEach { renderers[ObjectIdentifier($0)] = nil }
-            }
-            for line in lines where !old.contains(where: { $0 === line }) {
-                map.addOverlays(line.overlays, level: .aboveLabels)
-            }
-            strokeLines(on: map)
+            strokeLine(on: map)
         }
 
         /// Draws each leg from the edge of a stop's circle to the edge of the next, which are
         /// see-through, and the part of it behind the train in full colour.
-        private func strokeLines(on map: MKMapView) {
-            let route = parent.route
-            let scale = map.bounds.width / map.visibleMapRect.width
-            for (i, line) in lines.enumerated() where route.indices.contains(i + 1) {
-                let length = max(line.length * scale, 1)
-                // a leg shorter than its circles keeps some of its line
-                let start = min((radii[route[i].id] ?? 0) / length, 0.35)
-                let end = 1 - min((radii[route[i + 1].id] ?? 0) / length, 0.35)
-                let done = min(max(parent.progress - Double(i), 0), 1)
-                stroke(line.ahead, from: start, to: end, length: length)
-                stroke(line.done, from: start, to: max(min(done, end), start), length: length)
-            }
+        private func strokeLine(on map: MKMapView) {
+            line?.draw(at: Self.scale(of: map), radii: parent.route.map { radii[$0.id] ?? 0 }, progress: parent.progress)
         }
 
-        private func stroke(_ line: MKPolyline, from start: CGFloat, to end: CGFloat, length: CGFloat) {
-            // drawing it again is costly: only for a change that shows, of half a point
-            guard let renderer = renderers[ObjectIdentifier(line)],
-                  max(abs(renderer.strokeStart - start), abs(renderer.strokeEnd - end)) * length > 0.5 else { return }
-            renderer.strokeStart = start
-            renderer.strokeEnd = end
-            // nothing to show: a line of no length would still leave its round end
-            renderer.alpha = end > start ? 1 : 0
-            renderer.setNeedsDisplay()
+        /// How many points on screen a map point takes.
+        private static func scale(of map: MKMapView) -> CGFloat {
+            let middle = MKMapPoint(map.centerCoordinate), side = map.visibleMapRect.width / 4
+            let left = map.convert(MKMapPoint(x: middle.x - side, y: middle.y).coordinate, toPointTo: map)
+            let right = map.convert(MKMapPoint(x: middle.x + side, y: middle.y).coordinate, toPointTo: map)
+            return (right.x - left.x) / (side * 2)
         }
 
         private func updateTrain(on map: MKMapView) {
@@ -227,7 +200,10 @@ struct RouteMap: UIViewRepresentable {
         // MARK: Names
 
         func mapViewDidChangeVisibleRegion(_ map: MKMapView) {
-            // called for every frame of a movement: only now and then is there a new place for them
+            // called for every frame of a movement
+            gray.cover(map)
+            strokeLine(on: map)
+            // only now and then is there a new place for the names
             let now = map.visibleMapRect
             let zoom = now.width / arranged.width
             let isFar = max(abs(now.midX - arranged.midX), abs(now.midY - arranged.midY)) > now.width / 6
@@ -275,7 +251,7 @@ struct RouteMap: UIViewRepresentable {
                 views.append((view, point))
             }
 
-            strokeLines(on: map)
+            strokeLine(on: map)
 
             // clear of the bar at the top; the sheet has its own room at the bottom
             let screen = visible.insetBy(dx: 4, dy: 0)
@@ -315,27 +291,9 @@ struct RouteMap: UIViewRepresentable {
 
         // MARK: Drawing
 
-        func mapView(_ map: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            if let world = overlay as? MKPolygon {
-                let renderer = MKPolygonRenderer(polygon: world)
-                renderer.fillColor = .gray
-                renderer.blendMode = .saturation
-                return renderer
-            }
-            let renderer = MKPolylineRenderer(overlay: overlay)
-            renderer.lineCap = .round
-            renderer.lineJoin = .round
-            guard let line = lines.first(where: { $0.overlays.contains { $0 === overlay } }) else { return renderer }
-            let isDone = overlay === line.done
-            renderer.strokeColor = (parent.isCancelled ? UIColor.systemRed : .systemBlue).withAlphaComponent(isDone ? 1 : 0.4)
-            renderer.lineWidth = line.isReal ? 4 : 2
-            if !line.isReal { renderer.lineDashPattern = [4, 6] }
-            renderers[ObjectIdentifier(overlay)] = renderer
-            DispatchQueue.main.async { self.strokeLines(on: map) }
-            return renderer
-        }
-
         func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            // the gray and the line are their own views
+            if let view = annotation as? MKAnnotationView { return view }
             if let annotation = annotation as? StopAnnotation {
                 let view = map.dequeueReusableAnnotationView(withIdentifier: "stop") as? StopAnnotationView
                     ?? StopAnnotationView(annotation: annotation, reuseIdentifier: "stop")
@@ -372,37 +330,6 @@ final class SizedMapView: MKMapView {
         lastLeftInset = safeAreaInsets.left
         // once the layout is over: framed in the middle of it, the map and its annotations part
         DispatchQueue.main.async { self.onResize?() }
-    }
-}
-
-/// A leg on the map: faded, and over it the part behind the train.
-private final class LegLine {
-    let ahead: MKPolyline
-    let done: MKPolyline
-    let isReal: Bool
-    /// Not on the map yet.
-    private let isPending: Bool
-    /// In map points.
-    let length: Double
-    private let ends: [Double]
-
-    var overlays: [MKPolyline] { isPending ? [] : [ahead, done] }
-
-    init(_ leg: TrackLeg) {
-        ahead = MKPolyline(coordinates: leg.coordinates, count: leg.coordinates.count)
-        done = MKPolyline(coordinates: leg.coordinates, count: leg.coordinates.count)
-        isReal = leg.isReal
-        isPending = leg.isPending
-        ends = Self.ends(of: leg)
-        let points = leg.coordinates.map(MKMapPoint.init)
-        length = zip(points, points.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }
-    }
-
-    func matches(_ leg: TrackLeg) -> Bool { isReal == leg.isReal && isPending == leg.isPending && ends == Self.ends(of: leg) }
-
-    /// Where a leg starts and ends, enough to tell it from another.
-    private static func ends(of leg: TrackLeg) -> [Double] {
-        [leg.coordinates.first, leg.coordinates.last].compactMap { $0 }.flatMap { [$0.latitude, $0.longitude] }
     }
 }
 

@@ -94,13 +94,17 @@ Il progetto adotta un approccio pragmatico che combina le più recenti API Apple
 | `Config/` | Info.plist ed entitlement |
 | `Docs/` | Note per l'App Store e informativa sulla privacy |
 | `Images/` | `Banners` e `Screenshots` per l'App Store, `Socials` con una cartella per post, chiamata con il giorno |
-| `scripts/` | Creano le immagini in `Images` |
+| `scripts/` | Creano le immagini in `Images` e la rete ferroviaria |
 
 L'app si chiamava Rail: i suoi identificativi (`com.francescoparadis.Rail`, `iCloud.Rail`, `group.com.francescoparadis.Rail`) restano quelli, altrimenti i dati già salvati andrebbero persi.
 
 ## 🚉 Correggere una stazione
 
 Le stazioni sono in `Vagoo/Resources/stations.csv` (coordinate e nomi) e `italo_stations.csv` (codici Italo). Basta correggere la riga e fare push su `main`: a ogni avvio l'app scarica i due file da GitHub e li usa dall'avvio successivo, senza una nuova versione. Non vanno spostati né rinominati, e le colonne non cambiano: le app installate li leggono da lì.
+
+## 🛤️ Rete ferroviaria
+
+I percorsi sulla mappa si calcolano sul telefono, subito e senza rete, da `Vagoo/Resources/rails.bin`: i binari italiani di [OpenStreetMap](https://www.openstreetmap.org/copyright) (© i collaboratori di OpenStreetMap, licenza ODbL). Un treno inverte la marcia solo dove ferma o dove non c'è altra via. `python3 scripts/rails.py` scarica i binari aggiornati e riscrive il file.
 
 ## 📸 Immagini per l'App Store
 

@@ -25,10 +25,14 @@ enum StationLookup {
 
     private static func buildIndex() -> [String: (lat: Double, lon: Double)] {
         var index: [String: (lat: Double, lon: Double)] = [:]
+        // a station's first name is its own: "trento" is also a second name of Trento S. Chiara
         for station in stations {
-            let coord = (lat: station.lat, lon: station.lon)
-            for variant in station.name.split(separator: "|") {
-                index[String(variant)] = coord
+            guard let name = station.name.split(separator: "|").first else { continue }
+            index[String(name)] = (lat: station.lat, lon: station.lon)
+        }
+        for station in stations {
+            for name in station.name.split(separator: "|").dropFirst() where index[String(name)] == nil {
+                index[String(name)] = (lat: station.lat, lon: station.lon)
             }
         }
         return index

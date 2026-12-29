@@ -87,7 +87,7 @@ simulator() {    # <name> <device> <scene lines…>
         n=$((n + 1)); scene="${line%%|*}"
         launch "$scene"
         # The journey (2) and the board (5) are timed from now, so their status bar tells the real time. The
-        # journey also waits for its track, the board for its live departures.
+        # journey also waits for its map, the board for its live departures.
         if [[ $scene == (2|5) ]]; then clock=$(date +%-H:%M); else clock="9:41"; fi
         status "$clock"
         case $scene in 2) sleep 25 ;; 5) sleep 14 ;; *) sleep 15 ;; esac
