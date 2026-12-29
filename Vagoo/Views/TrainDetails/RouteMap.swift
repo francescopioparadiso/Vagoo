@@ -40,7 +40,7 @@ struct RouteMap: UIViewRepresentable {
         map.isPitchEnabled = false
         map.isRotateEnabled = false
         map.showsCompass = false
-        map.addAnnotation(context.coordinator.gray)
+        map.addAnnotations([context.coordinator.gray, context.coordinator.line, context.coordinator.line.other])
         let doubleTap = UITapGestureRecognizer()
         doubleTap.numberOfTapsRequired = 2
         for recognizer in [UIPanGestureRecognizer(), UIPinchGestureRecognizer(), doubleTap] {
@@ -51,6 +51,7 @@ struct RouteMap: UIViewRepresentable {
         map.onResize = { [weak coordinator = context.coordinator, weak map] in
             guard let map else { return }
             coordinator?.gray.cover(map)
+            coordinator?.line.keepAnchors(on: map)
             coordinator?.frame(map, animated: false)
         }
         return map
@@ -66,7 +67,7 @@ struct RouteMap: UIViewRepresentable {
         private var parent: RouteMap
         private var stops: [StopAnnotation] = []
         let gray = GrayView()
-        private var line: RouteLineView?
+        let line = RouteLineView()
         /// The radius on screen of each stop's circle.
         private var radii: [String: CGFloat] = [:]
         private let train = MKPointAnnotation()
@@ -81,7 +82,7 @@ struct RouteMap: UIViewRepresentable {
         func update(_ map: SizedMapView, with new: RouteMap) {
             parent = new
             updateStops(on: map)
-            updateLine(on: map)
+            updateLine()
             updateTrain(on: map)
             frame(map, animated: !UIAccessibility.isReduceMotionEnabled)
         }
@@ -101,27 +102,11 @@ struct RouteMap: UIViewRepresentable {
             }
         }
 
-        private func updateLine(on map: MKMapView) {
-            if line?.shows(parent.legs, isCancelled: parent.isCancelled) != true {
-                if let line { map.removeAnnotation(line) }
-                line = parent.legs.isEmpty ? nil : RouteLineView(parent.legs, isCancelled: parent.isCancelled)
-                if let line { map.addAnnotation(line) }
-            }
-            strokeLine(on: map)
-        }
-
-        /// Draws each leg from the edge of a stop's circle to the edge of the next, which are
-        /// see-through, and the part of it behind the train in full colour.
-        private func strokeLine(on map: MKMapView) {
-            line?.draw(at: Self.scale(of: map), radii: parent.route.map { radii[$0.id] ?? 0 }, progress: parent.progress)
-        }
-
-        /// How many points on screen a map point takes.
-        private static func scale(of map: MKMapView) -> CGFloat {
-            let middle = MKMapPoint(map.centerCoordinate), side = map.visibleMapRect.width / 4
-            let left = map.convert(MKMapPoint(x: middle.x - side, y: middle.y).coordinate, toPointTo: map)
-            let right = map.convert(MKMapPoint(x: middle.x + side, y: middle.y).coordinate, toPointTo: map)
-            return (right.x - left.x) / (side * 2)
+        /// Each leg goes from the edge of a stop's circle to the edge of the next, which are
+        /// see-through, and the part of it behind the train is in full colour.
+        private func updateLine() {
+            line.show(parent.legs, isCancelled: parent.isCancelled)
+            line.show(radii: parent.route.map { radii[$0.id] ?? 0 }, progress: parent.progress)
         }
 
         private func updateTrain(on map: MKMapView) {
@@ -202,7 +187,7 @@ struct RouteMap: UIViewRepresentable {
         func mapViewDidChangeVisibleRegion(_ map: MKMapView) {
             // called for every frame of a movement
             gray.cover(map)
-            strokeLine(on: map)
+            line.keepAnchors(on: map)
             // only now and then is there a new place for the names
             let now = map.visibleMapRect
             let zoom = now.width / arranged.width
@@ -251,7 +236,7 @@ struct RouteMap: UIViewRepresentable {
                 views.append((view, point))
             }
 
-            strokeLine(on: map)
+            updateLine()
 
             // clear of the bar at the top; the sheet has its own room at the bottom
             let screen = visible.insetBy(dx: 4, dy: 0)

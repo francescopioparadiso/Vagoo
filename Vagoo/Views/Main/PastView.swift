@@ -134,9 +134,8 @@ struct PastView: View {
         let deleted = Set(items.map(\.train.id))
         withAnimation { rowItems.removeAll { deleted.contains($0.train.id) } }
         for item in items {
-            Task {
-                await CalendarManager.shared.removeTrainEvent(train: item.train)
-            }
+            let eventID = item.train.calendarEventIdentifier
+            Task { await CalendarManager.shared.removeEvent(eventID) }
             
             let relatedStops = stops.filter { $0.id == item.train.id }
             relatedStops.forEach { viewContext.delete($0) }

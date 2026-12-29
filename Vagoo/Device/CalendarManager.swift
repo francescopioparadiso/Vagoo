@@ -40,7 +40,8 @@ class CalendarManager {
     }
 
     func syncTrainEvent(train: Train, stops: [Stop], seats: [Seat], titleFormat: String, calendarIdentifier: String? = nil, travelTime: TimeInterval = 0) async {
-        guard await requestAccess() else { return }
+        // deleted in the meantime, it would get a new event
+        guard await requestAccess(), !train.isDeleted, train.managedObjectContext != nil else { return }
         
         let trainStops = stops.filter { $0.id == train.id }.sorted(by: { $0.ref_time < $1.ref_time })
         let selectedStops = trainStops.filter { $0.is_selected }
@@ -136,13 +137,12 @@ class CalendarManager {
         return eventStore.calendars(for: .event).sorted(by: { $0.title < $1.title })
     }
 
-    func removeTrainEvent(train: Train) async {
-        guard await requestAccess() else { return }
-        guard let identifier = train.calendarEventIdentifier, let event = eventStore.event(withIdentifier: identifier) else { return }
-        
+    /// By its identifier, not by its train: a deleted train has forgotten it by the time this runs.
+    func removeEvent(_ identifier: String?) async {
+        guard let identifier, await requestAccess(), let event = eventStore.event(withIdentifier: identifier) else { return }
+
         do {
             try eventStore.remove(event, span: .thisEvent)
-            train.calendarEventIdentifier = nil
         } catch {
             print("Error removing event: \(error)")
         }
@@ -150,7 +150,8 @@ class CalendarManager {
 
     func removeAllEvents(trains: [Train]) async {
         for train in trains {
-            await removeTrainEvent(train: train)
+            await removeEvent(train.calendarEventIdentifier)
+            train.calendarEventIdentifier = nil
         }
     }
 

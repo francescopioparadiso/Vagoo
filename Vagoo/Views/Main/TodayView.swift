@@ -322,9 +322,8 @@ struct TodayView: View {
         }
         for item in items {
             let trainID = item.train.id
-            Task {
-                await CalendarManager.shared.removeTrainEvent(train: item.train)
-            }
+            let eventID = item.train.calendarEventIdentifier
+            Task { await CalendarManager.shared.removeEvent(eventID) }
             // Ended by id rather than left to the rebuild below: by then the train
             // is out of the store and there is nothing left to match it against.
             Task { await TrainActivityManager.shared.end(tripID: trainID) }
