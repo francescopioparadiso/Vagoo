@@ -1,9 +1,9 @@
-// The App Store's header and search results pictures: a journey crossing a soft rail map, its stops with time and
-// platform and the train under way, as on the app's own map. The title and the train are inside Apple's safe area,
+// The App Store's header and search results pictures, and the banner of the LinkedIn page: a journey crossing a soft
+// rail map, its stops with time and platform and the train under way, as on the app's own map. The title and the train are inside Apple's safe area,
 // the rest may be cropped.
 // Usage: swift scripts/banners.swift [safe]   ("safe" draws the safe area too, to check it)
 //        swift scripts/banners.swift social 2026-12-29   (the search results picture with the icon and the name in place
-//        of the title, for LinkedIn, and upright for Instagram, in Images/Socials/<day>)
+//        of the title, for LinkedIn, and upright for an Instagram story, in Images/Socials/<day>)
 import AppKit
 import SwiftUI
 
@@ -142,12 +142,12 @@ struct Picture: View {
     print("Saved \(path)")
 }
 
-let header = CGSize(width: 3840, height: 1646), search = CGSize(width: 3840, height: 2560)
+let header = CGSize(width: 3840, height: 1646), search = CGSize(width: 3840, height: 2560), page = CGSize(width: 3840, height: 650)
 let suffix = CommandLine.arguments.contains("safe") ? " safe" : ""
 let folder = CommandLine.arguments.contains("safe") ? NSTemporaryDirectory() : "Images/Banners/"
 try MainActor.assumeIsolated {
     if let day = CommandLine.arguments.drop(while: { $0 != "social" }).dropFirst().first {
-        let folder = "Images/Socials/\(day)/", upright = CGSize(width: 2160, height: 2700)
+        let folder = "Images/Socials/\(day)/", story = CGSize(width: 2160, height: 3840)
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         // the icon and the name right in the middle, the journey running under them
         try save(Picture(
@@ -166,21 +166,22 @@ try MainActor.assumeIsolated {
                 Stop(at: 0.893, name: "Roma", time: "12:10", platform: "4", delayed: true, label: CGSize(width: -320, height: -80)),
             ],
             title: brand(490), titleY: 1280, zoom: 1.15, trainSize: 0.75), search, folder + "linkedin.png")
+        // the story: Instagram's own controls cover the top 250 and the bottom 340 of its 1920 points
         try save(Picture(
-            size: upright, safe: CGRect(x: 240, y: 700, width: 1680, height: 1300),
+            size: story, safe: CGRect(x: 240, y: 500, width: 1680, height: 2660),
             lines: [
-                (track((-80, 1180), [((380, 1160), (420, 820), (560, 560)), ((700, 260), (900, 120), (1040, -80))]), pink),
-                (track((-80, 1700), [((260, 1700), (420, 2240), (760, 2400)), ((960, 2500), (1060, 2600), (1120, 2780))]), green),
-                (track((1160, -80), [((1300, 760), (1800, 100), (2240, 900))]), violet),
-                (track((1360, 2780), [((1560, 2400), (1900, 2620), (2240, 2300))]), sand),
+                (track((-80, 1560), [((380, 1540), (420, 1100), (560, 760)), ((700, 380), (900, 180), (1040, -80))]), pink),
+                (track((-80, 2200), [((260, 2200), (420, 2960), (760, 3240)), ((960, 3420), (1060, 3640), (1120, 3920))]), green),
+                (track((1160, -80), [((1300, 1060), (1800, 260), (2240, 1260))]), violet),
+                (track((1360, 3920), [((1560, 3380), (1900, 3620), (2240, 3160))]), sand),
             ],
-            route: track((-80, 2580), [((300, 2570), (300, 2180), (740, 2180)), ((900, 2180), (1200, 2180), (1360, 2180)), ((1580, 2180), (1600, 1900), (1660, 1640)), ((1740, 1290), (1740, 560), (2240, 480))]),
+            route: track((-80, 3140), [((300, 3130), (300, 2740), (740, 2740)), ((900, 2740), (1200, 2740), (1360, 2740)), ((1580, 2740), (1610, 2420), (1670, 2120)), ((1750, 1720), (1740, 920), (2240, 820))]),
             stops: [
-                Stop(at: 0.12, name: "Torino", time: "08:00", platform: "12", label: CGSize(width: 310, height: 90)),
-                Stop(at: 0.612, name: "Bologna", time: "10:02", platform: "17", label: CGSize(width: 222, height: 200)),
-                Stop(at: 0.91, name: "Roma", time: "12:10", platform: "4", delayed: true, label: CGSize(width: -290, height: -50)),
+                Stop(at: 0.105, name: "Torino", time: "08:00", platform: "12", label: CGSize(width: 310, height: 90)),
+                Stop(at: 0.6, name: "Bologna", time: "10:02", platform: "17", label: CGSize(width: 215, height: 200)),
+                Stop(at: 0.9, name: "Roma", time: "12:10", platform: "4", delayed: true, label: CGSize(width: -290, height: -50)),
             ],
-            title: brand(490), titleY: 1350, zoom: 1.02, trainSize: 0.8), upright, folder + "instagram.png", scale: 0.5)
+            title: brand(490), titleY: 1920, zoom: 1.02, trainSize: 0.8), story, folder + "instagram.png", scale: 0.5)
         exit(0)
     }
 
@@ -218,4 +219,20 @@ try MainActor.assumeIsolated {
         ],
         title: AnyView(VStack(spacing: 0) { Text("Treni").font(plain(290)); Text("in tempo reale").font(accent(290)) }.fixedSize()),
         titleY: 1120, zoom: 1.25), search, folder + "search_results\(suffix).png")
+    // LinkedIn's page banner, very wide: no stops on the left, where the page's logo covers it
+    try save(Picture(
+        size: page, safe: CGRect(x: 1097, y: 60, width: 1646, height: 530),
+        lines: [
+            (track((-80, 300), [((300, 300), (460, 240), (640, 80)), ((700, 20), (760, -40), (820, -80))]), pink),
+            (track((-80, 400), [((500, 380), (800, 600), (1300, 730))]), green),
+            (track((2300, -80), [((2700, 260), (3200, -60), (3920, 420))]), violet),
+            (track((2500, 730), [((2800, 520), (3300, 660), (3920, 480))]), sand),
+        ],
+        route: track((-80, 610), [((520, 600), (700, 465), (1240, 465)), ((1700, 465), (2140, 465), (2560, 465)), ((3160, 465), (3200, 130), (3920, 110))]),
+        stops: [
+            Stop(at: 0.76, name: "Bologna", time: "10:02", platform: "17", label: CGSize(width: 235, height: 95)),
+            Stop(at: 0.92, name: "Roma", time: "12:10", platform: "4", delayed: true, label: CGSize(width: 40, height: 150)),
+        ],
+        title: AnyView(HStack(alignment: .firstTextBaseline, spacing: 40) { Text("Treni").font(plain(160)); Text("in tempo reale").font(accent(160)) }.fixedSize()),
+        titleY: 210, zoom: 0.8), page, folder + "linkedin\(suffix).png")
 }
