@@ -39,25 +39,16 @@ class ItaloAPI {
 
     // MARK: - Stations
 
-    static let stations: [ItaloStation] = {
-        guard let filePath = Bundle.main.path(forResource: "italo_stations", ofType: "csv"),
-              let content = try? String(contentsOfFile: filePath, encoding: .utf8) else {
-            print("❌ Error: italo_stations.csv not found in bundle")
-            return []
-        }
-
-        return content.components(separatedBy: "\n").dropFirst().compactMap { row in
-            let columns = row.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            guard columns.count == 5 else { return nil }
-            return ItaloStation(
-                name: columns[0],
-                code: columns[1],
-                routeName: columns[2],
-                trenitaliaID: columns[3],
-                viaggiatrenoCode: columns[4]
-            )
-        }
-    }()
+    static let stations: [ItaloStation] = StationFile.italoStations.rows.compactMap { columns in
+        guard columns.count == 5 else { return nil }
+        return ItaloStation(
+            name: columns[0],
+            code: columns[1],
+            routeName: columns[2],
+            trenitaliaID: columns[3],
+            viaggiatrenoCode: columns[4]
+        )
+    }
 
     static func station(trenitaliaID: String) -> ItaloStation? {
         stations.first { $0.trenitaliaID == trenitaliaID }

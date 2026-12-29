@@ -98,6 +98,10 @@ Il progetto adotta un approccio pragmatico che combina le più recenti API Apple
 
 L'app si chiamava Rail: i suoi identificativi (`com.francescoparadis.Rail`, `iCloud.Rail`, `group.com.francescoparadis.Rail`) restano quelli, altrimenti i dati già salvati andrebbero persi.
 
+## 🚉 Correggere una stazione
+
+Le stazioni sono in `Vagoo/Resources/stations.csv` (coordinate e nomi) e `italo_stations.csv` (codici Italo). Basta correggere la riga e fare push su `main`: a ogni avvio l'app scarica i due file da GitHub e li usa dall'avvio successivo, senza una nuova versione. Non vanno spostati né rinominati, e le colonne non cambiano: le app installate li leggono da lì.
+
 ## 📸 Immagini per l'App Store
 
 `scripts/screenshots.sh` crea gli screenshot, in italiano e su dati inventati (nessun account necessario), con cornice e titolo, in `Images/Screenshots/`: `pro` per iPhone 18 Pro (1206 × 2622), `open` per iPhone Duo aperto (2853 × 2007), entrambi se non indichi nulla. I titoli e i nomi dei simulatori sono in cima allo script (le parole tra `*asterischi*` vanno in New York corsivo). Le cornici ufficiali Apple (Apple Design Resources) vengono scaricate la prima volta in `~/Library/Caches/vagoo-bezels`, fuori dal repository.

@@ -15,14 +15,7 @@ enum StationLookup {
     }
 
     private static func buildStations() -> [(name: String, lat: Double, lon: Double)] {
-        guard let filePath = Bundle.main.path(forResource: "stations", ofType: "csv"),
-              let content = try? String(contentsOfFile: filePath, encoding: .utf8) else {
-            print("❌ Error: stations.csv not found in bundle")
-            return []
-        }
-
-        return content.components(separatedBy: "\n").dropFirst().filter({ !$0.isEmpty }).compactMap { row in
-            let columns = row.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        StationFile.stations.rows.compactMap { columns in
             guard columns.count >= 3,
                   let lat = Double(columns[0]),
                   let lon = Double(columns[1]) else { return nil }

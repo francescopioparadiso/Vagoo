@@ -27,6 +27,7 @@ struct VagooApp: App {
     init() {
         Onboarding.prepare()
         StationLookup.warmUp()
+        StationFile.refresh()
         NotificationManager.shared.registerDelegate()
         TrainActivityManager.shared.observeEnablement()
         CloudSyncMonitor.shared.start()
